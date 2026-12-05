@@ -2054,18 +2054,19 @@
             const mm = String(now.getMinutes()).padStart(2, `0`);
             statusEl.textContent = `Tersimpan di Firebase (${hh}:${mm})` + (reasonText ? ` • ${reasonText}` : ``);
           }
-          return;
+          return true;
         }
         if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
           await window.notebookAppApi.setAppState(appState);
           if (statusEl) statusEl.textContent = `Tersimpan melalui penyimpanan aplikasi`;
-          return;
+          return true;
         }
-        throw new Error(`Koneksi Firebase belum siap.`);
+        throw new Error(`Koneksi Firebase belum siap. Muat ulang halaman dan pastikan status Firebase aktif.`);
       } catch (err) {
         console.error(`Gagal menyimpan ke Firebase:`, err);
-        if (statusEl) statusEl.textContent = `GAGAL menyimpan online. Periksa koneksi dan Rules Firebase.`;
-        showToast(`Gagal menyimpan ke database online: ${err.message || err}`, `error`);
+        if (statusEl) statusEl.textContent = `GAGAL menyimpan online: ${err.code || err.message || err}`;
+        showToast(`GAGAL menyimpan ke Firebase (${err.code || `error`}): ${err.message || err}. Data belum tersimpan online.`, `error`);
+        return false;
       }
     }
 
@@ -2772,13 +2773,18 @@
       document.getElementById(`edit-jumlah-dibayar`).value = String(bill.total);
     }
 
-    function saveCustomerRecordFromEditor(markAllPaid) {
-      if (!isAdminAuthenticated) return;
+    async function saveCustomerRecordFromEditor(markAllPaid) {
+      if (!isAdminAuthenticated) {
+        showToast(`Sesi Admin tidak aktif. Silakan masuk kembali.`, `error`);
+        return;
+      }
+      const previousState = JSON.parse(JSON.stringify(appState));
       const custId = document.getElementById(`edit-customer-select`).value;
       const period = getActivePeriod();
       const cust = appState.customers.find(c => c.id === custId);
-      if (!cust) return;
+      if (!cust) { showToast(`Pelanggan tidak ditemukan.`, `error`); return; }
       const rec = period.records[cust.id];
+      if (!rec) { showToast(`Data periode pelanggan belum tersedia.`, `error`); return; }
       const oldEnd = Number(rec.meterAkhir) || 0;
 
       const meterAwal = Math.max(0, Number(document.getElementById(`edit-meter-awal`).value) || 0);
@@ -2795,13 +2801,12 @@
       let jumlahDibayar = Math.max(0, Number(document.getElementById(`edit-jumlah-dibayar`).value) || 0);
       const noKuitansi = document.getElementById(`edit-no-kuitansi`).value.trim();
       const catatan = document.getElementById(`edit-catatan`).value.trim();
-
       const bill = computeBill({ meterAwal: meterAwal, meterAkhir: meterAkhir, membership: mem });
 
       if (markAllPaid) {
         statusAir = `Lunas`;
         if (mem === `Anggota`) statusWajib = `Lunas`;
-        if (!tanggalBayar) tanggalBayar = period.recordDate || `2026-12-03`;
+        if (!tanggalBayar) tanggalBayar = period.recordDate || new Date().toISOString().slice(0, 10);
         if (jumlahDibayar === 0) jumlahDibayar = bill.total;
       }
 
@@ -2815,11 +2820,19 @@
       rec.jumlahDibayar = jumlahDibayar;
       rec.noKuitansi = noKuitansi || `KWT-TA/${period.year}${String(period.month).padStart(2, `0`)}/${String(cust.no).padStart(3, `0`)}`;
       rec.catatan = catatan;
-
       propagateMeterEndForward(period.key, cust.id, oldEnd, meterAkhir);
-      persistState(`Pembaruan ${cust.name}`);
+
+      const saveButton = document.querySelector(`button[onclick="saveCustomerRecordFromEditor(false)"]`);
+      if (saveButton) saveButton.disabled = true;
+      const saved = await persistState(`Pembaruan ${cust.name}`);
+      if (saveButton) saveButton.disabled = false;
+      if (!saved) {
+        appState = previousState;
+        renderAdminView();
+        return;
+      }
       renderAdminView();
-      showToast(`Data pembayaran ${cust.name} berhasil disimpan (${bill.pakai} m\u00B3, total ${formatRp(bill.total)}).`, `ok`);
+      showToast(`BERHASIL disimpan ke Firebase: ${cust.name} (${bill.pakai} m³, tagihan ${formatRp(bill.total)}).`, `ok`);
     }
 
     function quickToggleLunas(custId) {
