@@ -1,0 +1,3515 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="vitals">
+  <title>Sistem Informasi &amp; Administrasi Pembayaran Air — PAM Tirta Anyar</title>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&family=Figtree:wght@300..900&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Vitals) */
+      --background: #ffffff;
+      --surface-container-low: #f1f7f8;
+      --surface-container: #e3f1f3;
+      --surface-container-high: #d5e9ec;
+
+      /* Text */
+      --on-surface: #1b2b33;
+      --on-surface-variant: #46585f;
+
+      /* Rules */
+      --outline: #7b9198;
+      --outline-variant: #d5e3e5;
+
+      /* Accents */
+      --primary: #0f7c8a;
+      --on-primary: #ffffff;
+      --primary-hover: #0b636e;
+      --primary-container: #e3f1f3;
+      --on-primary-container: #0a5560;
+      --secondary: #1d5e3a;
+      --tertiary: #2e7d4f;
+      --error: #b3261e;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f7c8a;
+      --data-2: #2e7d4f;
+      --data-3: #b86e00;
+      --data-4: #5c5fb0;
+      --data-context: #b8c7ca;
+
+      /* Semantic & focus */
+      --positive: #2e7d4f;
+      --warning: #b86e00;
+      --focus: #0f7c8a;
+      --chip-ok-bg: #e5f3eb;
+      --chip-alert-bg: #fcebeb;
+      --chip-warn-bg: #fdf3e1;
+      --backdrop: #1b2b3388;
+
+      /* Fonts */
+      --font-headline: 'Figtree', sans-serif;
+      --font-body: 'Atkinson Hyperlegible', sans-serif;
+      --font-label: 'Figtree', sans-serif;
+
+      /* Type scale (Dashboard) */
+      --display-size: clamp(1.625rem, 1.35rem + 1vw, 2.125rem);
+      --headline-size: clamp(1.2rem, 1.08rem + 0.45vw, 1.45rem);
+      --subhead-size: clamp(1.05rem, 1rem + 0.22vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Shape */
+      --rounded: 0.625rem;
+      --rounded-lg: 0.875rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --top-bar: 6px solid var(--primary);
+      --status-bar-width: 4px;
+      --card-border: 1px solid var(--outline-variant);
+      --card-lift: 0 1px 2px #1b2b330d, 0 6px 16px #1b2b330d;
+      --focus-ring: 0 0 0 3px #0f7c8a40;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+      box-shadow: var(--focus-ring);
+    }
+
+    /* Page shell with Vitals 6px teal top bar */
+    .page {
+      border-top: var(--top-bar);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .container * { min-width: 0; }
+
+    /* Header */
+    .site-header {
+      background: var(--background);
+      border-bottom: var(--card-border);
+    }
+    .header-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .brand-mark {
+      width: 46px;
+      height: 46px;
+      border-radius: var(--rounded-lg);
+      background: var(--primary-container);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      border: var(--card-border);
+    }
+    .brand-title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--headline-size);
+      letter-spacing: -0.015em;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .brand-sub {
+      margin: var(--space-xs) 0 0;
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-weight: 500;
+    }
+
+    /* Mode switcher */
+    .mode-switch {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .tab-bar {
+      display: inline-flex;
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-xs);
+      gap: var(--space-xs);
+    }
+    .mode-btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border: none;
+      border-radius: var(--rounded);
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--body-size);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .mode-btn:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .mode-btn[aria-selected="true"] {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    /* Typography helpers */
+    .title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--display-size);
+      letter-spacing: -0.015em;
+      line-height: 1.1;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--headline-size);
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .card-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .lede {
+      font-size: var(--body-size);
+      line-height: 1.6;
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+      margin: var(--space-xs) 0 0;
+    }
+    .kicker {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+    .tabular {
+      font-variant-numeric: tabular-nums;
+      font-family: var(--font-headline);
+    }
+
+    /* Vitals Status Card */
+    .status-card {
+      background: var(--background);
+      border: var(--card-border);
+      border-left: var(--status-bar-width) solid var(--primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      box-shadow: var(--card-lift);
+    }
+    .status-card[data-status="ok"] { border-left-color: var(--tertiary); }
+    .status-card[data-status="alert"] { border-left-color: var(--error); }
+    .status-card[data-status="warn"] { border-left-color: var(--data-3); }
+
+    .panel {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--card-lift);
+    }
+    .panel-soft {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+    }
+    .callout {
+      background: var(--primary-container);
+      border: var(--card-border);
+      border-left: var(--status-bar-width) solid var(--primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      color: var(--on-primary-container);
+    }
+
+    /* Reassurance chips */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      background: var(--chip-ok-bg);
+      color: var(--secondary);
+      white-space: nowrap;
+    }
+    .chip[data-status="info"] {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .chip[data-status="alert"] {
+      background: var(--chip-alert-bg);
+      color: var(--error);
+    }
+    .chip[data-status="warn"] {
+      background: var(--chip-warn-bg);
+      color: var(--on-surface);
+    }
+    .chip[data-status="neutral"] {
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+      border: var(--card-border);
+    }
+
+    /* Buttons */
+    .btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: 1px solid transparent;
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--body-size);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      text-decoration: none;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+      white-space: nowrap;
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-container-low);
+    }
+    .btn-ok {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+    .btn-ok:hover:not(:disabled) {
+      background: var(--secondary);
+    }
+    .btn-danger {
+      background: var(--background);
+      color: var(--error);
+      border-color: var(--error);
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: var(--chip-alert-bg);
+    }
+    .btn-danger-armed {
+      background: var(--error);
+      color: var(--on-error);
+      border-color: var(--error);
+    }
+    .btn-sm {
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      font-size: var(--label-size);
+    }
+
+    /* Inputs & Labels */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field label {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .input, .select, .textarea {
+      min-height: 44px;
+      width: 100%;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      transition: border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .select {
+      padding-right: var(--space-xl);
+    }
+    .textarea {
+      min-height: 110px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: var(--focus-ring);
+    }
+    .input:disabled, .select:disabled {
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+      cursor: not-allowed;
+    }
+
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: end;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    /* Asymmetrical layout for Customer View */
+    .public-main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Customer Card details */
+    .card-wrapper {
+      container-type: inline-size;
+    }
+    .meter-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+      margin: var(--space-lg) 0;
+    }
+    @container (max-width: 440px) {
+      .meter-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+    .meter-box {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+    .meter-value {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--headline-size);
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      margin-top: var(--space-xs);
+    }
+
+    .ledger-list {
+      display: grid;
+      gap: 0;
+      border-top: var(--card-border);
+    }
+    .ledger-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-md);
+      padding: var(--space-md) 0;
+      border-bottom: var(--card-border);
+    }
+    .ledger-row.total {
+      border-bottom: none;
+      padding-top: var(--space-md);
+      padding-bottom: 0;
+    }
+    .ledger-total-val {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--display-size);
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+    }
+
+    /* KPI tiles */
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--headline-size);
+      font-variant-numeric: tabular-nums;
+      margin: var(--space-xs) 0;
+      color: var(--on-surface);
+    }
+    .kpi-caption {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      background: var(--background);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--body-size);
+    }
+    thead th {
+      background: var(--surface-container-low);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--card-border);
+      white-space: nowrap;
+    }
+    tbody td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--card-border);
+      vertical-align: middle;
+    }
+    tbody tr:hover {
+      background: var(--surface-container-low);
+    }
+    tbody tr.is-selected {
+      background: var(--primary-container);
+    }
+    tfoot td {
+      background: var(--surface-container-low);
+      font-weight: 700;
+      padding: var(--space-sm) var(--space-md);
+      border-top: 2px solid var(--outline-variant);
+    }
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-family: var(--font-headline);
+      white-space: nowrap;
+    }
+
+    /* Admin sub-tabs */
+    .subtabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      border-bottom: var(--card-border);
+      padding-bottom: 0;
+    }
+    .subtab-btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xs);
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      font-family: var(--font-label);
+      font-weight: 600;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .subtab-btn:hover {
+      color: var(--on-surface);
+    }
+    .subtab-btn[aria-selected="true"] {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    /* Progress bar */
+    .progress-track {
+      height: 10px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container);
+      overflow: hidden;
+      margin: var(--space-sm) 0;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--tertiary);
+      border-radius: var(--rounded-full);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    /* Toast / Inline feedback */
+    .toast-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--body-size);
+    }
+    .toast-banner.visible {
+      display: flex;
+    }
+    .toast-banner[data-type="ok"] {
+      background: var(--chip-ok-bg);
+      color: var(--secondary);
+      border: 1px solid var(--tertiary);
+    }
+    .toast-banner[data-type="error"] {
+      background: var(--chip-alert-bg);
+      color: var(--error);
+      border: 1px solid var(--error);
+    }
+    .toast-banner[data-type="info"] {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border: 1px solid var(--primary);
+    }
+
+    /* Receipt Modal Overlay */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--backdrop);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-md);
+      z-index: 50;
+      overflow-y: auto;
+    }
+    .modal-overlay.open {
+      display: flex;
+    }
+    .receipt-sheet {
+      width: 100%;
+      max-width: 680px;
+      background: var(--background);
+      border-radius: var(--rounded-lg);
+      border: var(--card-border);
+      box-shadow: var(--card-lift);
+      padding: var(--space-xl);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .receipt-header {
+      border-bottom: 2px solid var(--primary);
+      padding-bottom: var(--space-md);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+    }
+    .receipt-sigs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+      margin-top: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: var(--card-border);
+    }
+    .sig-box {
+      text-align: center;
+    }
+    .sig-space {
+      height: 44px;
+    }
+
+    /* Helpers */
+    .hidden { display: none !important; }
+    .stack { display: grid; gap: var(--space-lg); }
+    .stack-sm { display: grid; gap: var(--space-sm); }
+    .stack-md { display: grid; gap: var(--space-md); }
+    .flex-between {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .flex-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Footer */
+    .site-footer {
+      margin-top: auto;
+      padding: var(--space-lg);
+      text-align: left;
+      color: var(--on-surface-variant);
+      font-size: var(--label-size);
+      max-width: 1240px;
+      width: 100%;
+      margin-left: auto;
+      margin-right: auto;
+      border-top: var(--card-border);
+    }
+
+    /* Responsive breakpoints */
+    @media (max-width: 960px) {
+      .public-main-grid {
+        grid-template-columns: 1fr;
+      }
+      .grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 640px) {
+      .container {
+        padding: var(--space-md);
+        gap: var(--space-md);
+      }
+      .header-inner {
+        padding: var(--space-md);
+      }
+      .grid-2, .grid-3, .grid-4, .receipt-sigs {
+        grid-template-columns: 1fr;
+      }
+      .panel, .status-card {
+        padding: var(--space-md);
+      }
+      .receipt-sheet {
+        padding: var(--space-md);
+      }
+      .form-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* Print styling for Kuitansi Digital */
+    @media print {
+      body {
+        background: var(--background);
+      }
+      .page {
+        border-top: none;
+      }
+      .site-header, main, .site-footer, .no-print {
+        display: none !important;
+      }
+      .modal-overlay {
+        position: static;
+        display: block !important;
+        background: transparent;
+        padding: 0;
+      }
+      .receipt-sheet {
+        box-shadow: none;
+        border: 1px solid var(--outline);
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <!-- Top Header -->
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+              <path d="M8.5 14.5a3.5 3.5 0 0 0 3.5 3.5"></path>
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">PAM Tirta Anyar</h1>
+            <p class="brand-sub">Kelompok Pengelola Air Minum &middot; Banjar Tanggahan Peken, Desa Sulahan, Kec. Susut, Bangli</p>
+          </div>
+        </div>
+
+        <nav class="mode-switch" aria-label="Navigasi Portal">
+          <div class="tab-bar" role="tablist">
+            <button type="button" id="nav-btn-public" class="mode-btn" role="tab" aria-selected="true" onclick="switchPortalMode('public')">
+              <i data-lucide="droplets" aria-hidden="true"></i>
+              <span>Portal Pelanggan</span>
+            </button>
+            <button type="button" id="nav-btn-admin" class="mode-btn" role="tab" aria-selected="false" onclick="switchPortalMode('admin')">
+              <i data-lucide="shield-check" aria-hidden="true"></i>
+              <span>Panel Admin</span>
+            </button>
+          </div>
+          <span id="admin-lock-badge" class="chip" data-status="neutral">
+            <i data-lucide="lock" aria-hidden="true"></i>
+            <span>Terkunci</span>
+          </span>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Global Feedback Banner -->
+      <div id="global-toast" class="toast-banner" role="status" aria-live="polite">
+        <span id="global-toast-text"></span>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="hideToast()">Tutup</button>
+      </div>
+
+      <!-- =========================================================
+           1. HALAMAN PELANGGAN (PUBLIK)
+           ========================================================= -->
+      <section id="view-public" class="stack" aria-label="Halaman Informasi Pelanggan">
+        <!-- Intro & Period Selector -->
+        <div class="panel stack-md">
+          <div class="flex-between">
+            <div>
+              <span class="kicker">Informasi Tagihan Pelanggan</span>
+              <h2 class="title">Cek Pemakaian &amp; Tagihan Air Bulanan</h2>
+              <p class="lede">Pilih periode bulan pencatatan dan cari nama pelanggan untuk melihat rincian meteran, biaya pemakaian air, beban tetap, serta status iuran wajib anggota.</p>
+            </div>
+            <div class="panel-soft" id="public-period-badge">
+              <div class="kicker">Periode Pemakaian Air</div>
+              <div id="public-period-range" class="card-title" style="margin-top: var(--space-xs);">4 November 2026 &ndash; 3 Desember 2026</div>
+              <div id="public-record-date" class="kpi-caption" style="margin-top: var(--space-xs);">Tanggal Catat: 3 Desember 2026</div>
+            </div>
+          </div>
+
+          <!-- Controls Row: Period Nav + Customer Search & Select -->
+          <div class="form-row">
+            <div class="field">
+              <label for="public-month-select">Bulan Periode</label>
+              <div class="flex-wrap">
+                <button type="button" class="btn btn-secondary" aria-label="Bulan Sebelumnya" onclick="stepPeriod(-1, 'public')">
+                  <i data-lucide="chevron-left" aria-hidden="true"></i>
+                  <span>Sebelumnya</span>
+                </button>
+                <select id="public-month-select" class="select" style="width: auto; min-width: 150px;" onchange="onPublicPeriodChange()"></select>
+                <select id="public-year-select" class="select" aria-label="Tahun Periode" style="width: auto; min-width: 105px;" onchange="onPublicPeriodChange()"></select>
+                <button type="button" class="btn btn-secondary" aria-label="Bulan Selanjutnya" onclick="stepPeriod(1, 'public')">
+                  <span>Selanjutnya</span>
+                  <i data-lucide="chevron-right" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="field" style="flex: 1 1 220px;">
+              <label for="public-customer-search">Cari Nama Pelanggan</label>
+              <input type="search" id="public-customer-search" class="input" placeholder="Ketik nama pelanggan, mis. Wy Karnya atau Nang Purwata…" oninput="onPublicSearchInput(this.value)">
+            </div>
+
+            <div class="field" style="flex: 1 1 250px;">
+              <label for="public-customer-select">Pilih Pelanggan Terdaftar</label>
+              <select id="public-customer-select" class="select" onchange="onPublicCustomerSelect(this.value)"></select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Asymmetrical Main Billing Card + Context Sidebar -->
+        <div class="public-main-grid">
+          <!-- Left: Customer Billing Summary Card -->
+          <div class="card-wrapper">
+            <article id="public-bill-card" class="status-card stack-md" data-status="alert">
+              <div class="flex-between">
+                <div>
+                  <span id="pub-cust-code" class="kicker">Pelanggan #01</span>
+                  <h3 id="pub-cust-name" class="section-title" style="margin-top: var(--space-xs);">Wy Karnya</h3>
+                </div>
+                <div class="flex-wrap">
+                  <span id="pub-cust-member-badge" class="chip" data-status="neutral">Bukan Anggota</span>
+                </div>
+              </div>
+
+              <!-- Separated Payment Status Badges -->
+              <div class="grid-2">
+                <div class="panel-soft">
+                  <div class="kicker">Status Pembayaran Air</div>
+                  <div style="margin-top: var(--space-sm);">
+                    <span id="pub-badge-air" class="chip" data-status="alert">Belum Bayar</span>
+                  </div>
+                </div>
+                <div class="panel-soft">
+                  <div class="kicker">Status Iuran Wajib Anggota</div>
+                  <div style="margin-top: var(--space-sm);">
+                    <span id="pub-badge-wajib" class="chip" data-status="neutral">N/A (Bukan Anggota)</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Meter Readings -->
+              <div class="meter-strip">
+                <div class="meter-box">
+                  <div class="kicker">Meter Awal</div>
+                  <div id="pub-meter-awal" class="meter-value">00472 <span class="kicker">m&sup3;</span></div>
+                </div>
+                <div class="meter-box">
+                  <div class="kicker">Meter Akhir</div>
+                  <div id="pub-meter-akhir" class="meter-value">00472 <span class="kicker">m&sup3;</span></div>
+                </div>
+                <div class="meter-box">
+                  <div class="kicker">Pemakaian Air</div>
+                  <div id="pub-pemakaian" class="meter-value">0 <span class="kicker">m&sup3;</span></div>
+                </div>
+              </div>
+
+              <!-- Itemized Cost Breakdown -->
+              <div class="ledger-list">
+                <div class="ledger-row">
+                  <div>
+                    <div>Biaya Pemakaian Air</div>
+                    <div id="pub-air-formula" class="kpi-caption">0 m&sup3; &times; Rp 5.000/m&sup3;</div>
+                  </div>
+                  <div id="pub-biaya-air" class="tabular" style="font-weight: 700;">Rp 0</div>
+                </div>
+                <div class="ledger-row">
+                  <div>
+                    <div>Biaya Beban Tetap</div>
+                    <div class="kpi-caption">Tarif pemeliharaan bulanan</div>
+                  </div>
+                  <div id="pub-biaya-beban" class="tabular" style="font-weight: 700;">Rp 10.000</div>
+                </div>
+                <div class="ledger-row">
+                  <div>
+                    <div>Pembayaran Wajib Anggota</div>
+                    <div id="pub-wajib-note" class="kpi-caption">Khusus status Anggota (Rp 100.000)</div>
+                  </div>
+                  <div id="pub-biaya-wajib" class="tabular" style="font-weight: 700;">N/A</div>
+                </div>
+                <div class="ledger-row total">
+                  <div>
+                    <div class="card-title">Total Tagihan Periode Ini</div>
+                    <div id="pub-paid-info" class="kpi-caption">Belum ada pembayaran tercatat</div>
+                  </div>
+                  <div id="pub-total-tagihan" class="ledger-total-val">Rp 10.000</div>
+                </div>
+              </div>
+
+              <div class="flex-between" style="padding-top: var(--space-sm); border-top: var(--card-border);">
+                <div id="pub-receipt-note" class="kpi-caption">Catatan: &mdash;</div>
+                <button type="button" class="btn btn-secondary" onclick="openPublicReceipt()">
+                  <i data-lucide="printer" aria-hidden="true"></i>
+                  <span>Lihat &amp; Cetak Kuitansi</span>
+                </button>
+              </div>
+            </article>
+          </div>
+
+          <!-- Right: Period Summary + Management Contact Info -->
+          <aside class="stack-md">
+            <div class="status-card stack-md" data-status="info">
+              <div>
+                <span class="kicker">Statistik Periode Terpilih</span>
+                <h3 class="card-title" style="margin-top: var(--space-xs);">Ringkasan Pemakaian &amp; Pembayaran</h3>
+              </div>
+              <div class="grid-2">
+                <div class="panel-soft">
+                  <div class="kicker">Total Pemakaian</div>
+                  <div id="pub-stat-total-m3" class="kpi-value">0 m&sup3;</div>
+                  <p id="pub-stat-cust-count" class="kpi-caption">Dari 24 pelanggan</p>
+                </div>
+                <div class="panel-soft">
+                  <div class="kicker">Pelanggan Lunas Air</div>
+                  <div id="pub-stat-lunas-count" class="kpi-value">0 / 24</div>
+                  <div class="progress-track">
+                    <div id="pub-stat-progress" class="progress-fill" style="width: 0%;"></div>
+                  </div>
+                </div>
+                <div class="panel-soft">
+                  <div class="kicker">Pemakaian Terbanyak</div>
+                  <div id="pub-stat-max-m3" class="kpi-value">0 m&sup3;</div>
+                  <p id="pub-stat-max-name" class="kpi-caption">&mdash;</p>
+                </div>
+                <div class="panel-soft">
+                  <div class="kicker">Pemakaian Sedikit</div>
+                  <div id="pub-stat-min-m3" class="kpi-value">0 m&sup3;</div>
+                  <p id="pub-stat-min-name" class="kpi-caption">&mdash;</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="callout stack-sm">
+              <div class="kicker">Informasi Kontak Pengurus</div>
+              <h3 class="card-title">Pengurus PAM Tirta Anyar</h3>
+              <p style="margin: 0;">Untuk konfirmasi pembayaran, pencatatan ulang meteran, atau pendaftaran sambungan baru, silakan hubungi pengurus resmi:</p>
+              <div class="stack-sm" style="margin-top: var(--space-xs);">
+                <div class="panel-soft">
+                  <div class="kicker">Bendahara &amp; Pencatatan</div>
+                  <div style="font-weight: 700;">I Nyoman Widya</div>
+                </div>
+                <div class="panel-soft">
+                  <div class="kicker">Ketua Kelompok Pengelola</div>
+                  <div style="font-weight: 700;">I Nengah Widana</div>
+                </div>
+                <div class="panel-soft">
+                  <div class="kicker">Wilayah Layanan</div>
+                  <div style="font-weight: 700;">Banjar Tanggahan Peken, Desa Sulahan, Kec. Susut, Bangli</div>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Quick Public Directory Table -->
+        <div class="panel stack-md">
+          <div class="flex-between">
+            <div>
+              <span class="kicker">Daftar Pelanggan Periode Ini</span>
+              <h3 class="section-title">Rekap Ringkas Tagihan Pelanggan</h3>
+            </div>
+            <span class="kpi-caption">Klik salah satu baris untuk menampilkan kartu rincian di atas</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>Nama Pelanggan</th>
+                  <th>Keanggotaan</th>
+                  <th class="num">Awal</th>
+                  <th class="num">Akhir</th>
+                  <th class="num">Pakai (m&sup3;)</th>
+                  <th class="num">Total Tagihan</th>
+                  <th>Status Air</th>
+                  <th>Iuran Anggota</th>
+                </tr>
+              </thead>
+              <tbody id="public-directory-tbody"></tbody>
+              <tfoot id="public-directory-tfoot"></tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           2. HALAMAN / PANEL ADMIN
+           ========================================================= -->
+      <section id="view-admin" class="stack hidden" aria-label="Panel Administrasi PAM Tirta Anyar">
+        <!-- Admin Locked Screen -->
+        <div id="admin-lock-screen" class="status-card stack-md" data-status="warn" style="max-width: 560px;">
+          <div>
+            <span class="kicker">Otorisasi Diperlukan</span>
+            <h2 class="title">Akses Terbatas Panel Admin</h2>
+            <p class="lede">Pelanggan umum tidak dapat mengubah data pencatatan meteran atau status pembayaran. Masukkan token keamanan resmi pengurus untuk membuka Panel Admin.</p>
+          </div>
+          <form onsubmit="handleAdminLogin(event)" class="stack-md">
+            <div class="field">
+              <label for="admin-token-input">Token Keamanan Admin</label>
+              <div class="flex-wrap">
+                <input type="password" id="admin-token-input" class="input" style="flex: 1 1 220px;" autocomplete="off" placeholder="Masukkan token keamanan…">
+                <button type="button" class="btn btn-secondary" onclick="toggleTokenVisibility()">
+                  <i data-lucide="eye" aria-hidden="true"></i>
+                  <span id="toggle-token-label">Tampilkan</span>
+                </button>
+              </div>
+              <span class="kpi-caption">Token default awal sistem: <strong>ADMIN123</strong> (dapat diubah setelah masuk).</span>
+            </div>
+            <div id="admin-login-error" class="toast-banner" data-type="error" role="alert">
+              <span id="admin-login-error-text"></span>
+            </div>
+            <div class="flex-wrap">
+              <button type="submit" class="btn btn-primary">
+                <i data-lucide="unlock" aria-hidden="true"></i>
+                <span>Verifikasi &amp; Masuk Panel Admin</span>
+              </button>
+              <button type="button" class="btn btn-secondary" onclick="switchPortalMode('public')">Kembali ke Portal Pelanggan</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Admin Unlocked Workspace -->
+        <div id="admin-workspace" class="stack hidden">
+          <!-- Admin Top Action Strip -->
+          <div class="panel flex-between">
+            <div>
+              <span class="kicker">Panel Administrasi Pengurus</span>
+              <h2 class="section-title">Pembukuan &amp; Manajemen Pembayaran Air</h2>
+              <p class="kpi-caption" id="admin-save-status">Penyimpanan permanen otomatis aktif &middot; Seluruh perubahan langsung tersimpan.</p>
+            </div>
+            <div class="flex-wrap">
+              <button type="button" class="btn btn-secondary" onclick="exportBackupJSON()">
+                <i data-lucide="download" aria-hidden="true"></i>
+                <span>Ekspor JSON</span>
+              </button>
+              <button type="button" class="btn btn-secondary" onclick="exportExcelCSV()">
+                <i data-lucide="file-spreadsheet" aria-hidden="true"></i>
+                <span>Ekspor Excel (CSV)</span>
+              </button>
+              <button type="button" class="btn btn-danger" onclick="handleAdminLogout()">
+                <i data-lucide="log-out" aria-hidden="true"></i>
+                <span>Log Out Admin</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Admin KPI Summary Cards -->
+          <div class="grid-4">
+            <div class="status-card" data-status="info">
+              <div class="kicker">Total Tagihan Periode</div>
+              <div id="adm-kpi-total-rp" class="kpi-value">Rp 0</div>
+              <p id="adm-kpi-period-label" class="kpi-caption">Periode November 2026</p>
+            </div>
+            <div class="status-card" data-status="ok">
+              <div class="kicker">Sudah Terbayar</div>
+              <div id="adm-kpi-paid-rp" class="kpi-value">Rp 0</div>
+              <p id="adm-kpi-paid-count" class="kpi-caption">0 tagihan lunas</p>
+            </div>
+            <div class="status-card" data-status="alert">
+              <div class="kicker">Belum Terbayar</div>
+              <div id="adm-kpi-unpaid-rp" class="kpi-value">Rp 0</div>
+              <p id="adm-kpi-unpaid-count" class="kpi-caption">0 tagihan menunggu</p>
+            </div>
+            <div class="status-card" data-status="warn">
+              <div class="kicker">Total Pemakaian Air</div>
+              <div id="adm-kpi-total-m3" class="kpi-value">0 m&sup3;</div>
+              <p id="adm-kpi-minmax-m3" class="kpi-caption">Terbanyak: 0 m&sup3; &middot; Sedikit: 0 m&sup3;</p>
+            </div>
+          </div>
+
+          <!-- Admin Sub-Navigation Tabs -->
+          <div class="panel stack-md">
+            <div class="subtabs" role="tablist" aria-label="Menu Panel Admin">
+              <button type="button" id="subtab-ledger" class="subtab-btn" role="tab" aria-selected="true" onclick="switchAdminTab('ledger')">
+                <i data-lucide="clipboard-list" aria-hidden="true"></i>
+                <span>Pembukuan &amp; Input Pembayaran</span>
+              </button>
+              <button type="button" id="subtab-customers" class="subtab-btn" role="tab" aria-selected="false" onclick="switchAdminTab('customers')">
+                <i data-lucide="users" aria-hidden="true"></i>
+                <span>Kelola Pelanggan (+ / Hapus)</span>
+              </button>
+              <button type="button" id="subtab-import" class="subtab-btn" role="tab" aria-selected="false" onclick="switchAdminTab('import')">
+                <i data-lucide="file-up" aria-hidden="true"></i>
+                <span>Impor Data PDF / File &amp; Keamanan</span>
+              </button>
+            </div>
+
+            <!-- SUB-TAB 1: PEMBUKUAN & INPUT PEMBAYARAN -->
+            <div id="admin-tab-ledger" class="stack">
+              <!-- Period Navigation & Recording Dates Form -->
+              <div class="panel-soft stack-md">
+                <div class="flex-between">
+                  <div>
+                    <span class="kicker">Navigasi &amp; Periode Pencatatan Pemakaian Air</span>
+                    <h3 class="card-title">Periode Pembukuan Admin</h3>
+                  </div>
+                  <div class="flex-wrap">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="stepPeriod(-1, 'admin')">
+                      <i data-lucide="chevron-left" aria-hidden="true"></i>
+                      <span>Bulan Sebelumnya</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="stepPeriod(1, 'admin')">
+                      <span>Bulan Berikutnya</span>
+                      <i data-lucide="chevron-right" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="syncMeterFromPreviousMonth()">
+                      <i data-lucide="refresh-cw" aria-hidden="true"></i>
+                      <span>Tarik Meter Awal dari Bulan Sebelumnya</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="grid-3">
+                  <div class="field">
+                    <label for="admin-month-select">Bulan Pembukuan</label>
+                    <select id="admin-month-select" class="select" onchange="onAdminPeriodChange()"></select>
+                  </div>
+                  <div class="field">
+                    <label for="admin-year-select">Tahun Pembukuan</label>
+                    <select id="admin-year-select" class="select" onchange="onAdminPeriodChange()"></select>
+                  </div>
+                  <div class="field">
+                    <label for="admin-record-date">Tanggal Catat / Pembayaran</label>
+                    <input type="date" id="admin-record-date" class="input">
+                  </div>
+                </div>
+
+                <div class="grid-2">
+                  <div class="panel" style="padding: var(--space-md);">
+                    <div class="kicker" style="margin-bottom: var(--space-sm);">Awal Periode Pemakaian Air</div>
+                    <div class="grid-3">
+                      <div class="field">
+                        <label for="period-start-day">Tanggal Awal</label>
+                        <input type="number" id="period-start-day" class="input" min="1" max="31">
+                      </div>
+                      <div class="field">
+                        <label for="period-start-month">Bulan Awal</label>
+                        <select id="period-start-month" class="select"></select>
+                      </div>
+                      <div class="field">
+                        <label for="period-start-year">Tahun Awal</label>
+                        <select id="period-start-year" class="select"></select>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="panel" style="padding: var(--space-md);">
+                    <div class="kicker" style="margin-bottom: var(--space-sm);">Akhir Periode Pemakaian Air</div>
+                    <div class="grid-3">
+                      <div class="field">
+                        <label for="period-end-day">Tanggal Akhir</label>
+                        <input type="number" id="period-end-day" class="input" min="1" max="31">
+                      </div>
+                      <div class="field">
+                        <label for="period-end-month">Bulan Akhir</label>
+                        <select id="period-end-month" class="select"></select>
+                      </div>
+                      <div class="field">
+                        <label for="period-end-year">Tahun Akhir</label>
+                        <select id="period-end-year" class="select"></select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex-between">
+                  <span id="admin-period-summary-text" class="kpi-caption">Periode Pemakaian: 4 November 2026 &ndash; 3 Desember 2026</span>
+                  <button type="button" class="btn btn-primary" onclick="saveAdminPeriodMetadata()">
+                    <i data-lucide="calendar-check" aria-hidden="true"></i>
+                    <span>Simpan Periode Pencatatan</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Customer Payment & Meter Input Form -->
+              <div class="status-card stack-md" data-status="info" id="admin-payment-editor">
+                <div class="flex-between">
+                  <div>
+                    <span class="kicker">Formulir Input Data Pembayaran &amp; Meteran</span>
+                    <h3 class="card-title">Catat Meteran &amp; Pembayaran Pelanggan</h3>
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="openAdminReceipt(document.getElementById('edit-customer-select').value)">
+                    <i data-lucide="printer" aria-hidden="true"></i>
+                    <span>Cetak Kuitansi Pelanggan Ini</span>
+                  </button>
+                </div>
+
+                <div class="grid-3">
+                  <div class="field">
+                    <label for="edit-customer-select">Pilih Pelanggan</label>
+                    <select id="edit-customer-select" class="select" onchange="loadCustomerIntoEditor(this.value)"></select>
+                  </div>
+                  <div class="field">
+                    <label for="edit-meter-awal">Meteran Awal (m&sup3;)</label>
+                    <input type="number" id="edit-meter-awal" class="input" min="0" oninput="updateEditorLivePreview()">
+                  </div>
+                  <div class="field">
+                    <label for="edit-meter-akhir">Meteran Akhir (m&sup3;)</label>
+                    <input type="number" id="edit-meter-akhir" class="input" min="0" oninput="updateEditorLivePreview()">
+                  </div>
+                </div>
+
+                <div class="grid-3">
+                  <div class="field">
+                    <label for="edit-membership">Status Keanggotaan</label>
+                    <select id="edit-membership" class="select" onchange="onEditorMembershipChange()">
+                      <option value="Bukan Anggota">Bukan Anggota (Tanpa Iuran Wajib)</option>
+                      <option value="Anggota">Anggota (+ Rp 100.000 Wajib Anggota)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="edit-status-air">Status Pembayaran Air</label>
+                    <select id="edit-status-air" class="select">
+                      <option value="Belum Bayar">Belum Bayar</option>
+                      <option value="Lunas">Lunas</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="edit-status-wajib">Status Iuran Wajib Anggota</label>
+                    <select id="edit-status-wajib" class="select">
+                      <option value="N/A">N/A (Bukan Anggota)</option>
+                      <option value="Belum Bayar">Belum Bayar</option>
+                      <option value="Lunas">Lunas</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid-3">
+                  <div class="field">
+                    <label for="edit-tanggal-bayar">Tanggal Bayar</label>
+                    <input type="date" id="edit-tanggal-bayar" class="input">
+                  </div>
+                  <div class="field">
+                    <label for="edit-jumlah-dibayar">Jumlah Dibayarkan (Rp)</label>
+                    <div class="flex-wrap">
+                      <input type="number" id="edit-jumlah-dibayar" class="input" style="flex: 1 1 140px;" min="0" step="500">
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="fillExactTotalIntoEditor()">Isi Pas</button>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="edit-no-kuitansi">Nomor Kuitansi</label>
+                    <input type="text" id="edit-no-kuitansi" class="input" placeholder="Otomatis jika dikosongkan…">
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="edit-catatan">Catatan / Keterangan Pembayaran</label>
+                  <input type="text" id="edit-catatan" class="input" placeholder="Mis. Tunai diterima Bendahara I Nyoman Widya…">
+                </div>
+
+                <!-- Live Calculation Preview Strip -->
+                <div class="callout flex-between">
+                  <div class="flex-wrap" style="gap: var(--space-lg);">
+                    <div>
+                      <div class="kicker">Pemakaian</div>
+                      <div id="preview-pakai" class="tabular" style="font-weight: 800;">0 m&sup3;</div>
+                    </div>
+                    <div>
+                      <div class="kicker">Biaya Air (Rp 5.000/m&sup3;)</div>
+                      <div id="preview-biaya-air" class="tabular" style="font-weight: 800;">Rp 0</div>
+                    </div>
+                    <div>
+                      <div class="kicker">Beban Tetap</div>
+                      <div id="preview-beban" class="tabular" style="font-weight: 800;">Rp 10.000</div>
+                    </div>
+                    <div>
+                      <div class="kicker">Wajib Anggota</div>
+                      <div id="preview-wajib" class="tabular" style="font-weight: 800;">N/A</div>
+                    </div>
+                  </div>
+                  <div style="text-align: right;">
+                    <div class="kicker">Total Tagihan</div>
+                    <div id="preview-total" class="tabular" style="font-weight: 800; font-size: var(--headline-size);">Rp 10.000</div>
+                  </div>
+                </div>
+
+                <div class="flex-wrap">
+                  <button type="button" class="btn btn-primary" onclick="saveCustomerRecordFromEditor(false)">
+                    <i data-lucide="save" aria-hidden="true"></i>
+                    <span>Simpan Data Pembayaran</span>
+                  </button>
+                  <button type="button" class="btn btn-ok" onclick="saveCustomerRecordFromEditor(true)">
+                    <i data-lucide="check-circle-2" aria-hidden="true"></i>
+                    <span>Tandai Lunas &amp; Simpan</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Interactive Recapitulation Table -->
+              <div class="stack-md">
+                <div class="flex-between">
+                  <div>
+                    <span class="kicker">Tabel Rekapitulasi Pembukuan</span>
+                    <h3 class="card-title">Daftar Seluruh Pelanggan Periode Ini</h3>
+                  </div>
+                  <div class="flex-wrap">
+                    <div class="field" style="min-width: 190px;">
+                      <label for="admin-table-search">Cari Pelanggan</label>
+                      <input type="search" id="admin-table-search" class="input" placeholder="Cari nama…" oninput="renderAdminTable()">
+                    </div>
+                    <div class="field" style="min-width: 150px;">
+                      <label for="admin-filter-air">Filter Status Air</label>
+                      <select id="admin-filter-air" class="select" onchange="renderAdminTable()">
+                        <option value="all">Semua Status</option>
+                        <option value="Belum Bayar">Belum Bayar</option>
+                        <option value="Lunas">Lunas</option>
+                      </select>
+                    </div>
+                    <div class="field" style="min-width: 160px;">
+                      <label for="admin-filter-member">Filter Keanggotaan</label>
+                      <select id="admin-filter-member" class="select" onchange="renderAdminTable()">
+                        <option value="all">Semua</option>
+                        <option value="Anggota">Anggota</option>
+                        <option value="Bukan Anggota">Bukan Anggota</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>No</th>
+                        <th>Nama</th>
+                        <th>Keanggotaan</th>
+                        <th class="num">Awal</th>
+                        <th class="num">Akhir</th>
+                        <th class="num">Pakai</th>
+                        <th class="num">Biaya Air</th>
+                        <th class="num">Beban</th>
+                        <th class="num">Wajib Anggota</th>
+                        <th class="num">Total</th>
+                        <th>Status Air</th>
+                        <th>Iuran Wajib</th>
+                        <th>Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="admin-recap-tbody"></tbody>
+                    <tfoot id="admin-recap-tfoot"></tfoot>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- SUB-TAB 2: KELOLA PELANGGAN -->
+            <div id="admin-tab-customers" class="stack hidden">
+              <div class="status-card stack-md" data-status="ok">
+                <div>
+                  <span class="kicker">Pendaftaran Pelanggan Baru</span>
+                  <h3 class="card-title">Tambah Pelanggan Baru PAM Tirta Anyar</h3>
+                </div>
+                <form onsubmit="handleAddNewCustomer(event)" class="grid-4" style="align-items: end;">
+                  <div class="field">
+                    <label for="new-cust-name">Nama Pelanggan Baru</label>
+                    <input type="text" id="new-cust-name" class="input" required placeholder="Mis. Made Wijaya…">
+                  </div>
+                  <div class="field">
+                    <label for="new-cust-meter">Meteran Awal (m&sup3;)</label>
+                    <input type="number" id="new-cust-meter" class="input" min="0" value="0" required>
+                  </div>
+                  <div class="field">
+                    <label for="new-cust-member">Status Keanggotaan</label>
+                    <select id="new-cust-member" class="select">
+                      <option value="Anggota">Anggota</option>
+                      <option value="Bukan Anggota">Bukan Anggota</option>
+                    </select>
+                  </div>
+                  <button type="submit" class="btn btn-primary">
+                    <i data-lucide="user-plus" aria-hidden="true"></i>
+                    <span>Tambah Pelanggan</span>
+                  </button>
+                </form>
+              </div>
+
+              <div class="stack-md">
+                <div class="flex-between">
+                  <div>
+                    <span class="kicker">Basis Data Master Pelanggan</span>
+                    <h3 class="card-title">Daftar Pelanggan Terdaftar (<span id="master-cust-count">24</span>)</h3>
+                  </div>
+                  <span class="kpi-caption">Klik tombol Hapus dua kali untuk konfirmasi penghapusan pelanggan secara aman.</span>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>No</th>
+                        <th>Nama Pelanggan</th>
+                        <th class="num">Meteran Awal Bawaan</th>
+                        <th>Status Keanggotaan Bawaan</th>
+                        <th>Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="admin-customers-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- SUB-TAB 3: IMPOR DATA PDF / FILE & KEAMANAN -->
+            <div id="admin-tab-import" class="stack hidden">
+              <div class="grid-2">
+                <!-- PDF / CSV / Text Importer -->
+                <div class="status-card stack-md" data-status="info">
+                  <div>
+                    <span class="kicker">Impor Data Historis</span>
+                    <h3 class="card-title">Impor Dokumen PDF / CSV / Teks Tagihan</h3>
+                    <p class="kpi-caption">Unggah file PDF/CSV tagihan bulan sebelumnya atau tempel langsung isi tabel dari dokumen PDF untuk memindahkan data pencatatan meteran secara massal ke periode yang sedang dipilih.</p>
+                  </div>
+
+                  <div class="field">
+                    <label for="import-file-input">Unggah File (.pdf, .csv, .txt, atau cadangan .json)</label>
+                    <input type="file" id="import-file-input" class="input" accept=".pdf,.csv,.txt,.json" onchange="handleImportFileUpload(this)">
+                  </div>
+
+                  <div class="field">
+                    <label for="import-text-area">Pratinjau / Tempel Teks Tabel PDF atau CSV</label>
+                    <textarea id="import-text-area" class="textarea" placeholder="Contoh baris:&#10;1 Wy Karnya 00472 00485 13 65.000 10.000 75.000 Lunas&#10;2 Nang Genting 00193 00200 7 35.000 10.000 45.000 Belum Bayar"></textarea>
+                  </div>
+
+                  <div class="flex-wrap">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="loadSamplePdfText()">Muat Contoh Teks PDF Nopember 2026</button>
+                    <button type="button" class="btn btn-primary" onclick="parseAndPreviewImportText()">
+                      <i data-lucide="scan-text" aria-hidden="true"></i>
+                      <span>Analisis &amp; Pratinjau Data</span>
+                    </button>
+                  </div>
+
+                  <div id="import-preview-box" class="panel-soft stack-sm hidden">
+                    <div class="flex-between">
+                      <strong id="import-preview-title">0 baris siap diimpor</strong>
+                      <button type="button" class="btn btn-ok btn-sm" onclick="applyParsedImportRows()">Terapkan ke Periode Aktif</button>
+                    </div>
+                    <div class="table-wrap" style="max-height: 240px;">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Nama</th>
+                            <th class="num">Awal</th>
+                            <th class="num">Akhir</th>
+                            <th>Status</th>
+                          </tr>
+                        </thead>
+                        <tbody id="import-preview-tbody"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Security Token & Backup Controls -->
+                <div class="stack-md">
+                  <div class="status-card stack-md" data-status="warn">
+                    <div>
+                      <span class="kicker">Keamanan Panel Admin</span>
+                      <h3 class="card-title">Ubah Token Keamanan Admin</h3>
+                      <p class="kpi-caption">Token ini melindungi seluruh akses edit data, penghapusan pelanggan, dan impor/ekspor pembukuan.</p>
+                    </div>
+                    <form onsubmit="handleUpdateAdminToken(event)" class="stack-sm">
+                      <div class="field">
+                        <label for="update-token-new">Token Keamanan Baru</label>
+                        <input type="text" id="update-token-new" class="input" minlength="4" required placeholder="Minimal 4 karakter…">
+                      </div>
+                      <button type="submit" class="btn btn-primary">Simpan Token Keamanan Baru</button>
+                    </form>
+                  </div>
+
+                  <div class="status-card stack-md" data-status="ok">
+                    <div>
+                      <span class="kicker">Cadangan &amp; Pemulihan Data</span>
+                      <h3 class="card-title">Kelola Cadangan JSON &amp; Tarif Resmi</h3>
+                      <p class="kpi-caption">Seluruh data otomatis tersimpan permanen di penyimpanan sesi aplikasi. Anda dapat mengunduh cadangan file JSON atau mengatur ulang data awal.</p>
+                    </div>
+                    <div class="flex-wrap">
+                      <button type="button" class="btn btn-secondary" onclick="exportBackupJSON()">
+                        <i data-lucide="download" aria-hidden="true"></i>
+                        <span>Unduh Cadangan JSON</span>
+                      </button>
+                      <button type="button" class="btn btn-secondary" onclick="exportExcelCSV()">
+                        <i data-lucide="file-spreadsheet" aria-hidden="true"></i>
+                        <span>Unduh Rekap Excel (.csv)</span>
+                      </button>
+                      <button type="button" class="btn btn-danger" id="btn-reset-default" onclick="handleResetToInitialData(this)">
+                        <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+                        <span>Reset Data Awal PDF</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div>Kelompok Pengelola Air Minum Tirta Anyar &middot; Banjar Tanggahan Peken, Desa Sulahan, Kec. Susut, Bangli &middot; Tarif Pemakaian Rp 5.000/m&sup3; &middot; Beban Tetap Rp 10.000 &middot; Iuran Wajib Anggota Rp 100.000.</div>
+      <div style="margin-top: var(--space-xs);">Sumber data awal: Catatan Pembayaran Air Minum Banjar Tanggahan Peken (Nopember 2026) serta data pendaftaran pelanggan terbaru.</div>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       MODAL KUITANSI PEMBAYARAN DIGITAL
+       ========================================================= -->
+  <div id="receipt-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="receipt-modal-title">
+    <div class="receipt-sheet">
+      <div class="receipt-header">
+        <div>
+          <span class="kicker">Kuitansi Pembayaran Digital</span>
+          <h2 id="receipt-modal-title" class="section-title">KELOMPOK PENGELOLA AIR MINUM TIRTA ANYAR</h2>
+          <p class="kpi-caption" style="margin-top: var(--space-xs);">Alamat: Banjar Tanggahan Peken, Desa Sulahan, Kec. Susut, Bangli</p>
+        </div>
+        <div style="text-align: right;">
+          <div class="kicker">Nomor Kuitansi</div>
+          <div id="rcp-number" class="tabular" style="font-weight: 800;">KWT-TA/202611/001</div>
+          <div id="rcp-date" class="kpi-caption">Tanggal: 3 Desember 2026</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel-soft">
+          <div class="kicker">Diterima Dari / Pelanggan</div>
+          <div id="rcp-cust-name" class="card-title" style="margin-top: var(--space-xs);">Wy Karnya</div>
+          <div id="rcp-cust-member" class="kpi-caption">Status Keanggotaan: Bukan Anggota</div>
+        </div>
+        <div class="panel-soft">
+          <div class="kicker">Periode Pemakaian Air</div>
+          <div id="rcp-period-range" class="card-title" style="margin-top: var(--space-xs);">4 November 2026 &ndash; 3 Desember 2026</div>
+          <div id="rcp-period-month" class="kpi-caption">Bulan Pembukuan: November 2026</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Uraian Komponen Tagihan</th>
+              <th>Keterangan</th>
+              <th class="num">Jumlah (Rp)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Pemakaian Air Minum</td>
+              <td id="rcp-meter-detail">Awal: 00472 &middot; Akhir: 00472 &middot; Pakai: 0 m&sup3; &times; Rp 5.000</td>
+              <td id="rcp-biaya-air" class="num">Rp 0</td>
+            </tr>
+            <tr>
+              <td>Biaya Beban Tetap</td>
+              <td>Biaya pemeliharaan saluran bulanan</td>
+              <td id="rcp-biaya-beban" class="num">Rp 10.000</td>
+            </tr>
+            <tr>
+              <td>Pembayaran Wajib Anggota</td>
+              <td id="rcp-wajib-detail">Tidak berlaku (Bukan Anggota)</td>
+              <td id="rcp-biaya-wajib" class="num">N/A</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="2">Total Tagihan</td>
+              <td id="rcp-total" class="num">Rp 10.000</td>
+            </tr>
+            <tr>
+              <td colspan="2">Jumlah Dibayarkan (<span id="rcp-paid-date">Belum dibayar</span>)</td>
+              <td id="rcp-paid-amount" class="num">Rp 0</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div class="flex-between">
+        <div class="flex-wrap">
+          <span class="kicker">Status Air:</span>
+          <span id="rcp-status-air" class="chip" data-status="alert">Belum Bayar</span>
+          <span class="kicker" style="margin-left: var(--space-sm);">Iuran Anggota:</span>
+          <span id="rcp-status-wajib" class="chip" data-status="neutral">N/A</span>
+        </div>
+        <div id="rcp-note" class="kpi-caption">Catatan: &mdash;</div>
+      </div>
+
+      <div class="receipt-sigs">
+        <div class="sig-box">
+          <div class="kpi-caption">Mengetahui, Ketua Kelompok Pengelola<br>Air Minum Tirta Anyar</div>
+          <div class="sig-space"></div>
+          <div style="font-weight: 700;">I Nengah Widana</div>
+        </div>
+        <div class="sig-box">
+          <div class="kpi-caption">Banjar Tanggahan Peken<br>Bendahara PAM Tirta Anyar</div>
+          <div class="sig-space"></div>
+          <div style="font-weight: 700;">I Nyoman Widya</div>
+        </div>
+      </div>
+
+      <div class="flex-between no-print" style="border-top: var(--card-border); padding-top: var(--space-md);">
+        <div class="flex-wrap">
+          <button type="button" class="btn btn-primary" onclick="printDigitalReceipt()">
+            <i data-lucide="printer" aria-hidden="true"></i>
+            <span>Cetak Kuitansi</span>
+          </button>
+          <button type="button" class="btn btn-secondary" onclick="downloadReceiptText()">
+            <i data-lucide="download" aria-hidden="true"></i>
+            <span>Unduh Teks Kuitansi</span>
+          </button>
+        </div>
+        <button type="button" class="btn btn-secondary" onclick="closeReceiptModal()">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    /* =========================================================
+       KONSTANTA & DATA AWAL (SUMBER PDF + NANG PURWATA)
+       ========================================================= */
+    const MONTH_NAMES = [
+      `Januari`, `Februari`, `Maret`, `April`, `Mei`, `Juni`,
+      `Juli`, `Agustus`, `September`, `Oktober`, `November`, `Desember`
+    ];
+    const YEAR_OPTIONS = [2024, 2025, 2026, 2027, 2028, 2029, 2030];
+
+    const INITIAL_CUSTOMERS = [
+      { id: `c1`, no: 1, name: `Wy Karnya`, initialMeter: 472, membership: `Bukan Anggota` },
+      { id: `c2`, no: 2, name: `Nang Genting`, initialMeter: 193, membership: `Bukan Anggota` },
+      { id: `c3`, no: 3, name: `Bu Wy Juni`, initialMeter: 28, membership: `Bukan Anggota` },
+      { id: `c4`, no: 4, name: `Kd Suherman`, initialMeter: 236, membership: `Bukan Anggota` },
+      { id: `c5`, no: 5, name: `Md Suara`, initialMeter: 762, membership: `Bukan Anggota` },
+      { id: `c6`, no: 6, name: `Wy Sutama`, initialMeter: 173, membership: `Bukan Anggota` },
+      { id: `c7`, no: 7, name: `Kelih Sutisna`, initialMeter: 1634, membership: `Bukan Anggota` },
+      { id: `c8`, no: 8, name: `Jro Mangku Widana`, initialMeter: 497, membership: `Bukan Anggota` },
+      { id: `c9`, no: 9, name: `Nang Toja`, initialMeter: 135, membership: `Bukan Anggota` },
+      { id: `c10`, no: 10, name: `Nym. Kariana (Rongot)`, initialMeter: 435, membership: `Bukan Anggota` },
+      { id: `c11`, no: 11, name: `Wy Kartika`, initialMeter: 267, membership: `Bukan Anggota` },
+      { id: `c12`, no: 12, name: `Jero Teja`, initialMeter: 451, membership: `Bukan Anggota` },
+      { id: `c13`, no: 13, name: `Pak Md Rumawa`, initialMeter: 498, membership: `Bukan Anggota` },
+      { id: `c14`, no: 14, name: `Wy yuliadiana (Kabe)`, initialMeter: 735, membership: `Bukan Anggota` },
+      { id: `c15`, no: 15, name: `Nengah Meja`, initialMeter: 431, membership: `Bukan Anggota` },
+      { id: `c16`, no: 16, name: `Nengah Ngepin`, initialMeter: 151, membership: `Bukan Anggota` },
+      { id: `c17`, no: 17, name: `Wy Somo`, initialMeter: 430, membership: `Bukan Anggota` },
+      { id: `c18`, no: 18, name: `Meme Lonto`, initialMeter: 163, membership: `Bukan Anggota` },
+      { id: `c19`, no: 19, name: `Nang Narpo`, initialMeter: 293, membership: `Bukan Anggota` },
+      { id: `c20`, no: 20, name: `Komang Suardika (Tombe)`, initialMeter: 26, membership: `Bukan Anggota` },
+      { id: `c21`, no: 21, name: `Pura Penataran`, initialMeter: 853, membership: `Bukan Anggota` },
+      { id: `c22`, no: 22, name: `Nang Pada/Ayu Laundry`, initialMeter: 128, membership: `Bukan Anggota` },
+      { id: `c23`, no: 23, name: `Ketut Sudiarta`, initialMeter: 7, membership: `Bukan Anggota` },
+      { id: `c24`, no: 24, name: `Nang Purwata`, initialMeter: 725, membership: `Anggota` }
+    ];
+
+    /* Runtime state (tidak menggunakan localStorage/sessionStorage agar kompatibel penuh dengan sandbox) */
+    let appState = null;
+    let isAdminAuthenticated = false;
+    let currentPortalMode = `public`;
+    let currentAdminTab = `ledger`;
+    let publicSearchQuery = ``;
+    let parsedImportRows = [];
+    let currentReceiptCustomerId = null;
+
+    function createInitialState() {
+      const state = {
+        version: 1,
+        adminToken: `ADMIN123`,
+        tarifPerM3: 5000,
+        biayaBeban: 10000,
+        iuranWajibAnggota: 100000,
+        selectedPeriodKey: `2026-11`,
+        selectedCustomerId: `c1`,
+        customers: INITIAL_CUSTOMERS.map(c => ({
+          id: c.id,
+          no: c.no,
+          name: c.name,
+          initialMeter: c.initialMeter,
+          membership: c.membership
+        })),
+        periods: {}
+      };
+      state.periods[`2026-11`] = buildDefaultPeriodObj(2026, 11, state);
+      return state;
+    }
+
+    function makePeriodKey(year, month) {
+      return `${year}-${String(month).padStart(2, `0`)}`;
+    }
+
+    function parsePeriodKey(key) {
+      const parts = String(key).split(`-`);
+      return {
+        year: parseInt(parts[0], 10) || 2026,
+        month: parseInt(parts[1], 10) || 11
+      };
+    }
+
+    function findPreviousPeriodKey(targetKey, periodsObj) {
+      const keys = Object.keys(periodsObj || {}).sort();
+      let prev = null;
+      for (let i = 0; i < keys.length; i++) {
+        if (keys[i] < targetKey) prev = keys[i];
+      }
+      return prev;
+    }
+
+    function buildDefaultPeriodObj(year, month, stateRef) {
+      const key = makePeriodKey(year, month);
+      const endMonth = month === 12 ? 1 : month + 1;
+      const endYear = month === 12 ? year + 1 : year;
+      const recordDate = `${endYear}-${String(endMonth).padStart(2, `0`)}-03`;
+      const prevKey = findPreviousPeriodKey(key, stateRef.periods);
+      const prevPeriod = prevKey ? stateRef.periods[prevKey] : null;
+      const records = {};
+
+      for (let i = 0; i < stateRef.customers.length; i++) {
+        const cust = stateRef.customers[i];
+        let meterAwal = cust.initialMeter;
+        let membership = cust.membership;
+        if (prevPeriod && prevPeriod.records && prevPeriod.records[cust.id]) {
+          meterAwal = Number(prevPeriod.records[cust.id].meterAkhir) || 0;
+          membership = prevPeriod.records[cust.id].membership || cust.membership;
+        }
+        records[cust.id] = {
+          meterAwal: meterAwal,
+          meterAkhir: meterAwal,
+          membership: membership,
+          statusAir: `Belum Bayar`,
+          statusWajib: membership === `Anggota` ? `Belum Bayar` : `N/A`,
+          tanggalBayar: ``,
+          jumlahDibayar: 0,
+          catatan: ``,
+          noKuitansi: ``
+        };
+      }
+
+      return {
+        key: key,
+        month: month,
+        year: year,
+        startDay: 4,
+        startMonth: month,
+        startYear: year,
+        endDay: 3,
+        endMonth: endMonth,
+        endYear: endYear,
+        recordDate: recordDate,
+        records: records
+      };
+    }
+
+    function ensurePeriod(key) {
+      if (!appState.periods[key]) {
+        const parsed = parsePeriodKey(key);
+        appState.periods[key] = buildDefaultPeriodObj(parsed.year, parsed.month, appState);
+      } else {
+        const p = appState.periods[key];
+        const prevKey = findPreviousPeriodKey(key, appState.periods);
+        const prevPeriod = prevKey ? appState.periods[prevKey] : null;
+        for (let i = 0; i < appState.customers.length; i++) {
+          const cust = appState.customers[i];
+          if (!p.records[cust.id]) {
+            let meterAwal = cust.initialMeter;
+            let membership = cust.membership;
+            if (prevPeriod && prevPeriod.records && prevPeriod.records[cust.id]) {
+              meterAwal = Number(prevPeriod.records[cust.id].meterAkhir) || 0;
+              membership = prevPeriod.records[cust.id].membership || cust.membership;
+            }
+            p.records[cust.id] = {
+              meterAwal: meterAwal,
+              meterAkhir: meterAwal,
+              membership: membership,
+              statusAir: `Belum Bayar`,
+              statusWajib: membership === `Anggota` ? `Belum Bayar` : `N/A`,
+              tanggalBayar: ``,
+              jumlahDibayar: 0,
+              catatan: ``,
+              noKuitansi: ``
+            };
+          }
+        }
+      }
+      return appState.periods[key];
+    }
+
+    function getActivePeriod() {
+      return ensurePeriod(appState.selectedPeriodKey);
+    }
+
+    /* =========================================================
+       FORMAT & PERHITUNGAN TAGIHAN
+       ========================================================= */
+    function padMeter(val) {
+      const n = Math.max(0, Math.round(Number(val) || 0));
+      return String(n).padStart(5, `0`);
+    }
+
+    function formatRp(amount) {
+      const num = Math.round(Number(amount) || 0);
+      return `Rp ` + num.toLocaleString(`id-ID`);
+    }
+
+    function formatIndoDate(isoDate) {
+      if (!isoDate) return `Belum dicatat`;
+      const parts = String(isoDate).split(`-`);
+      if (parts.length !== 3) return isoDate;
+      const y = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      const d = parseInt(parts[2], 10);
+      if (!y || !m || !d || m < 1 || m > 12) return isoDate;
+      return `${d} ${MONTH_NAMES[m - 1]} ${y}`;
+    }
+
+    function formatPeriodRangeText(period) {
+      const m1 = MONTH_NAMES[(period.startMonth || 1) - 1] || `November`;
+      const m2 = MONTH_NAMES[(period.endMonth || 1) - 1] || `Desember`;
+      return `${period.startDay} ${m1} ${period.startYear} \u2013 ${period.endDay} ${m2} ${period.endYear}`;
+    }
+
+    function computeBill(rec) {
+      const meterAwal = Math.max(0, Number(rec.meterAwal) || 0);
+      const meterAkhir = Math.max(0, Number(rec.meterAkhir) || 0);
+      const pakai = Math.max(0, meterAkhir - meterAwal);
+      const biayaAir = pakai * appState.tarifPerM3;
+      const biayaBeban = appState.biayaBeban;
+      const isAnggota = rec.membership === `Anggota`;
+      const biayaWajib = isAnggota ? appState.iuranWajibAnggota : 0;
+      const total = biayaAir + biayaBeban + biayaWajib;
+      const statusWajib = isAnggota ? (rec.statusWajib === `Lunas` ? `Lunas` : `Belum Bayar`) : `N/A`;
+      const statusAir = rec.statusAir === `Lunas` ? `Lunas` : `Belum Bayar`;
+      const fullyPaid = statusAir === `Lunas` && (!isAnggota || statusWajib === `Lunas`);
+      return {
+        meterAwal: meterAwal,
+        meterAkhir: meterAkhir,
+        pakai: pakai,
+        biayaAir: biayaAir,
+        biayaBeban: biayaBeban,
+        isAnggota: isAnggota,
+        biayaWajib: biayaWajib,
+        total: total,
+        statusAir: statusAir,
+        statusWajib: statusWajib,
+        fullyPaid: fullyPaid
+      };
+    }
+
+    function computePeriodStats(period) {
+      let totalPakai = 0;
+      let maxPakai = -1;
+      let minPakai = Infinity;
+      let maxName = `\u2014`;
+      let minName = `\u2014`;
+      let totalTagihan = 0;
+      let totalTerbayar = 0;
+      let lunasAirCount = 0;
+      let belumAirCount = 0;
+      let totalPelanggan = appState.customers.length;
+
+      for (let i = 0; i < appState.customers.length; i++) {
+        const cust = appState.customers[i];
+        const rec = period.records[cust.id];
+        if (!rec) continue;
+        const bill = computeBill(rec);
+        totalPakai += bill.pakai;
+        totalTagihan += bill.total;
+        if (bill.pakai > maxPakai) {
+          maxPakai = bill.pakai;
+          maxName = cust.name;
+        }
+        if (bill.pakai < minPakai) {
+          minPakai = bill.pakai;
+          minName = cust.name;
+        }
+        if (bill.statusAir === `Lunas`) {
+          lunasAirCount++;
+        } else {
+          belumAirCount++;
+        }
+        const paid = Number(rec.jumlahDibayar) || 0;
+        if (paid > 0) {
+          totalTerbayar += paid;
+        } else if (bill.fullyPaid) {
+          totalTerbayar += bill.total;
+        }
+      }
+
+      if (totalPelanggan === 0) {
+        maxPakai = 0;
+        minPakai = 0;
+      }
+
+      return {
+        totalPelanggan: totalPelanggan,
+        totalPakai: totalPakai,
+        maxPakai: maxPakai < 0 ? 0 : maxPakai,
+        minPakai: minPakai === Infinity ? 0 : minPakai,
+        maxName: maxName,
+        minName: minName,
+        totalTagihan: totalTagihan,
+        totalTerbayar: totalTerbayar,
+        totalTunggakan: Math.max(0, totalTagihan - totalTerbayar),
+        lunasAirCount: lunasAirCount,
+        belumAirCount: belumAirCount
+      };
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, `&amp;`)
+        .replace(/</g, `&lt;`)
+        .replace(/>/g, `&gt;`)
+        .replace(/"/g, `&quot;`)
+        .replace(/'/g, `&#39;`);
+    }
+
+    /* =========================================================
+       PERSISTENSI DATA CLOUD FIRESTORE
+       Dokumen tunggal: appData/main
+       ========================================================= */
+    const firebaseConfig = {
+      apiKey: "AIzaSyDqOtCtHPpwLMqR9jHrZRBzdOC7Om2vMQA",
+      authDomain: "pam-tirta-anyar.firebaseapp.com",
+      projectId: "pam-tirta-anyar",
+      storageBucket: "pam-tirta-anyar.firebasestorage.app",
+      messagingSenderId: "1024076360139",
+      appId: "1:1024076360139:web:159a72b83d93d533762e4e",
+      measurementId: "G-23682Y9BSL"
+    };
+    let cloudDb = null;
+    let cloudReady = false;
+    let cloudSaveQueue = Promise.resolve();
+    const CLOUD_STATE_REF = () => cloudDb.collection(`appData`).doc(`main`);
+
+    async function initializeFirebaseCloud() {
+      if (!window.firebase || !firebase.apps) throw new Error(`Firebase SDK tidak berhasil dimuat. Periksa koneksi internet.`);
+      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+      const auth = firebase.auth();
+      if (!auth.currentUser) await auth.signInAnonymously();
+      cloudDb = firebase.firestore();
+      cloudReady = true;
+    }
+
+    async function persistState(reasonText) {
+      const statusEl = document.getElementById(`admin-save-status`);
+      if (statusEl) statusEl.textContent = `Menyimpan ke database online…`;
+      try {
+        if (cloudReady && cloudDb) {
+          const snapshot = JSON.parse(JSON.stringify(appState));
+          cloudSaveQueue = cloudSaveQueue.catch(() => {}).then(() => CLOUD_STATE_REF().set({ state: snapshot, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }));
+          await cloudSaveQueue;
+          if (statusEl) {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, `0`);
+            const mm = String(now.getMinutes()).padStart(2, `0`);
+            statusEl.textContent = `Tersimpan di Firebase (${hh}:${mm})` + (reasonText ? ` • ${reasonText}` : ``);
+          }
+          return;
+        }
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState(appState);
+          if (statusEl) statusEl.textContent = `Tersimpan melalui penyimpanan aplikasi`;
+          return;
+        }
+        throw new Error(`Koneksi Firebase belum siap.`);
+      } catch (err) {
+        console.error(`Gagal menyimpan ke Firebase:`, err);
+        if (statusEl) statusEl.textContent = `GAGAL menyimpan online. Periksa koneksi dan Rules Firebase.`;
+        showToast(`Gagal menyimpan ke database online: ${err.message || err}`, `error`);
+      }
+    }
+
+    async function loadInitialState() {
+      const base = createInitialState();
+      if (cloudReady && cloudDb) {
+        const doc = await CLOUD_STATE_REF().get();
+        if (doc.exists && doc.data() && doc.data().state) {
+          appState = doc.data().state;
+          if (!appState.adminToken) appState.adminToken = `ADMIN123`;
+          if (!appState.tarifPerM3) appState.tarifPerM3 = 5000;
+          if (!appState.biayaBeban) appState.biayaBeban = 10000;
+          if (!appState.iuranWajibAnggota) appState.iuranWajibAnggota = 100000;
+          if (!appState.selectedPeriodKey) appState.selectedPeriodKey = `2026-11`;
+          ensurePeriod(appState.selectedPeriodKey);
+          return;
+        }
+        // First launch only: create the initial dataset when the cloud document is absent.
+        appState = base;
+        await CLOUD_STATE_REF().set({ state: JSON.parse(JSON.stringify(appState)), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+        return;
+      }
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && saved.customers && Array.isArray(saved.customers) && saved.periods) {
+            appState = saved;
+            if (!appState.adminToken) appState.adminToken = `ADMIN123`;
+            if (!appState.tarifPerM3) appState.tarifPerM3 = 5000;
+            if (!appState.biayaBeban) appState.biayaBeban = 10000;
+            if (!appState.iuranWajibAnggota) appState.iuranWajibAnggota = 100000;
+            if (!appState.selectedPeriodKey) appState.selectedPeriodKey = `2026-11`;
+            ensurePeriod(appState.selectedPeriodKey);
+            return;
+          }
+        }
+      } catch (err) { console.warn(`Penyimpanan aplikasi lama tidak tersedia:`, err); }
+      appState = base;
+    }
+
+    /* =========================================================
+       TOAST / NOTIFIKASI INLINE
+       ========================================================= */
+    function showToast(message, type) {
+      const banner = document.getElementById(`global-toast`);
+      const text = document.getElementById(`global-toast-text`);
+      if (!banner || !text) return;
+      banner.setAttribute(`data-type`, type || `info`);
+      text.textContent = message;
+      banner.classList.add(`visible`);
+    }
+
+    function hideToast() {
+      const banner = document.getElementById(`global-toast`);
+      if (banner) banner.classList.remove(`visible`);
+    }
+
+    /* =========================================================
+       NAVIGASI PORTAL & OTORISASI TOKEN ADMIN
+       ========================================================= */
+    function switchPortalMode(mode) {
+      currentPortalMode = mode;
+      const pubSec = document.getElementById(`view-public`);
+      const admSec = document.getElementById(`view-admin`);
+      const btnPub = document.getElementById(`nav-btn-public`);
+      const btnAdm = document.getElementById(`nav-btn-admin`);
+
+      if (mode === `admin`) {
+        if (pubSec) pubSec.classList.add(`hidden`);
+        if (admSec) admSec.classList.remove(`hidden`);
+        if (btnPub) btnPub.setAttribute(`aria-selected`, `false`);
+        if (btnAdm) btnAdm.setAttribute(`aria-selected`, `true`);
+        renderAdminGate();
+      } else {
+        if (admSec) admSec.classList.add(`hidden`);
+        if (pubSec) pubSec.classList.remove(`hidden`);
+        if (btnAdm) btnAdm.setAttribute(`aria-selected`, `false`);
+        if (btnPub) btnPub.setAttribute(`aria-selected`, `true`);
+        renderPublicView();
+      }
+      refreshIcons();
+    }
+
+    function renderAdminGate() {
+      const lockScreen = document.getElementById(`admin-lock-screen`);
+      const workspace = document.getElementById(`admin-workspace`);
+      const badge = document.getElementById(`admin-lock-badge`);
+
+      if (isAdminAuthenticated) {
+        if (lockScreen) lockScreen.classList.add(`hidden`);
+        if (workspace) workspace.classList.remove(`hidden`);
+        if (badge) {
+          badge.setAttribute(`data-status`, `ok`);
+          badge.innerHTML = `<i data-lucide="unlock" aria-hidden="true"></i><span>Admin Aktif</span>`;
+        }
+        renderAdminView();
+      } else {
+        if (workspace) workspace.classList.add(`hidden`);
+        if (lockScreen) lockScreen.classList.remove(`hidden`);
+        if (badge) {
+          badge.setAttribute(`data-status`, `neutral`);
+          badge.innerHTML = `<i data-lucide="lock" aria-hidden="true"></i><span>Terkunci</span>`;
+        }
+      }
+      refreshIcons();
+    }
+
+    function handleAdminLogin(e) {
+      if (e) e.preventDefault();
+      const input = document.getElementById(`admin-token-input`);
+      const errBox = document.getElementById(`admin-login-error`);
+      const errText = document.getElementById(`admin-login-error-text`);
+      if (!input) return;
+
+      const entered = input.value.trim();
+      if (!entered) {
+        if (errText) errText.textContent = `Token keamanan tidak boleh kosong. Masukkan token resmi pengurus.`;
+        if (errBox) errBox.classList.add(`visible`);
+        return;
+      }
+      if (entered !== appState.adminToken) {
+        if (errText) errText.textContent = `Token keamanan tidak valid. Periksa kembali token Anda dan coba lagi.`;
+        if (errBox) errBox.classList.add(`visible`);
+        return;
+      }
+
+      if (errBox) errBox.classList.remove(`visible`);
+      input.value = ``;
+      isAdminAuthenticated = true;
+      renderAdminGate();
+      showToast(`Otorisasi berhasil. Selamat datang di Panel Admin PAM Tirta Anyar.`, `ok`);
+    }
+
+    function handleAdminLogout() {
+      isAdminAuthenticated = false;
+      const errBox = document.getElementById(`admin-login-error`);
+      if (errBox) errBox.classList.remove(`visible`);
+      renderAdminGate();
+      switchPortalMode(`public`);
+      showToast(`Anda telah keluar. Panel Admin kembali terkunci dengan aman.`, `info`);
+    }
+
+    function toggleTokenVisibility() {
+      const input = document.getElementById(`admin-token-input`);
+      const label = document.getElementById(`toggle-token-label`);
+      if (!input) return;
+      if (input.type === `password`) {
+        input.type = `text`;
+        if (label) label.textContent = `Sembunyikan`;
+      } else {
+        input.type = `password`;
+        if (label) label.textContent = `Tampilkan`;
+      }
+    }
+
+    function switchAdminTab(tabName) {
+      if (!isAdminAuthenticated) return;
+      currentAdminTab = tabName;
+      const tabs = [`ledger`, `customers`, `import`];
+      for (let i = 0; i < tabs.length; i++) {
+        const t = tabs[i];
+        const btn = document.getElementById(`subtab-${t}`);
+        const panel = document.getElementById(`admin-tab-${t}`);
+        const active = t === tabName;
+        if (btn) btn.setAttribute(`aria-selected`, active ? `true` : `false`);
+        if (panel) {
+          if (active) panel.classList.remove(`hidden`);
+          else panel.classList.add(`hidden`);
+        }
+      }
+      if (tabName === `customers`) renderCustomersManager();
+      if (tabName === `ledger`) renderAdminView();
+      refreshIcons();
+    }
+
+    /* =========================================================
+       NAVIGASI BULAN & TAHUN
+       ========================================================= */
+    function populateMonthYearSelects() {
+      const monthIds = [`public-month-select`, `admin-month-select`, `period-start-month`, `period-end-month`];
+      for (let mIdx = 0; mIdx < monthIds.length; mIdx++) {
+        const sel = document.getElementById(monthIds[mIdx]);
+        if (!sel) continue;
+        let opts = ``;
+        for (let i = 0; i < MONTH_NAMES.length; i++) {
+          opts += `<option value="${i + 1}">${MONTH_NAMES[i]}</option>`;
+        }
+        sel.innerHTML = opts;
+      }
+
+      const yearIds = [`public-year-select`, `admin-year-select`, `period-start-year`, `period-end-year`];
+      for (let yIdx = 0; yIdx < yearIds.length; yIdx++) {
+        const sel = document.getElementById(yearIds[yIdx]);
+        if (!sel) continue;
+        let opts = ``;
+        for (let i = 0; i < YEAR_OPTIONS.length; i++) {
+          opts += `<option value="${YEAR_OPTIONS[i]}">${YEAR_OPTIONS[i]}</option>`;
+        }
+        sel.innerHTML = opts;
+      }
+    }
+
+    function stepPeriod(delta, sourceView) {
+      const cur = parsePeriodKey(appState.selectedPeriodKey);
+      let m = cur.month + delta;
+      let y = cur.year;
+      if (m < 1) {
+        m = 12;
+        y -= 1;
+      } else if (m > 12) {
+        m = 1;
+        y += 1;
+      }
+      if (y < YEAR_OPTIONS[0] || y > YEAR_OPTIONS[YEAR_OPTIONS.length - 1]) {
+        showToast(`Tahun periode tersedia mulai ${YEAR_OPTIONS[0]} hingga ${YEAR_OPTIONS[YEAR_OPTIONS.length - 1]}.`, `info`);
+        return;
+      }
+      appState.selectedPeriodKey = makePeriodKey(y, m);
+      ensurePeriod(appState.selectedPeriodKey);
+      persistState(`Beralih ke ${MONTH_NAMES[m - 1]} ${y}`);
+      if (sourceView === `admin`) {
+        renderAdminView();
+      } else {
+        renderPublicView();
+      }
+    }
+
+    function onPublicPeriodChange() {
+      const mSel = document.getElementById(`public-month-select`);
+      const ySel = document.getElementById(`public-year-select`);
+      if (!mSel || !ySel) return;
+      const m = parseInt(mSel.value, 10);
+      const y = parseInt(ySel.value, 10);
+      appState.selectedPeriodKey = makePeriodKey(y, m);
+      ensurePeriod(appState.selectedPeriodKey);
+      persistState(`Periode ${MONTH_NAMES[m - 1]} ${y}`);
+      renderPublicView();
+    }
+
+    function onAdminPeriodChange() {
+      if (!isAdminAuthenticated) return;
+      const mSel = document.getElementById(`admin-month-select`);
+      const ySel = document.getElementById(`admin-year-select`);
+      if (!mSel || !ySel) return;
+      const m = parseInt(mSel.value, 10);
+      const y = parseInt(ySel.value, 10);
+      appState.selectedPeriodKey = makePeriodKey(y, m);
+      ensurePeriod(appState.selectedPeriodKey);
+      persistState(`Periode ${MONTH_NAMES[m - 1]} ${y}`);
+      renderAdminView();
+    }
+
+    /* =========================================================
+       RENDER HALAMAN PELANGGAN (PUBLIK)
+       ========================================================= */
+    function onPublicSearchInput(val) {
+      publicSearchQuery = val.trim().toLowerCase();
+      populatePublicCustomerSelect();
+      renderPublicDirectoryTable();
+    }
+
+    function onPublicCustomerSelect(custId) {
+      if (!custId) return;
+      appState.selectedCustomerId = custId;
+      persistState();
+      renderPublicCustomerCard();
+      renderPublicDirectoryTable();
+    }
+
+    function populatePublicCustomerSelect() {
+      const sel = document.getElementById(`public-customer-select`);
+      if (!sel) return;
+      const filtered = appState.customers.filter(c =>
+        !publicSearchQuery || c.name.toLowerCase().includes(publicSearchQuery)
+      );
+      if (filtered.length === 0) {
+        sel.innerHTML = `<option value="">Pelanggan tidak ditemukan…</option>`;
+        return;
+      }
+      let html = ``;
+      let hasSelected = false;
+      for (let i = 0; i < filtered.length; i++) {
+        const c = filtered[i];
+        if (c.id === appState.selectedCustomerId) hasSelected = true;
+        html += `<option value="${escapeHtml(c.id)}">${c.no}. ${escapeHtml(c.name)}</option>`;
+      }
+      sel.innerHTML = html;
+      if (hasSelected) {
+        sel.value = appState.selectedCustomerId;
+      } else {
+        appState.selectedCustomerId = filtered[0].id;
+        sel.value = filtered[0].id;
+      }
+    }
+
+    function renderPublicView() {
+      const period = getActivePeriod();
+      const mSel = document.getElementById(`public-month-select`);
+      const ySel = document.getElementById(`public-year-select`);
+      if (mSel) mSel.value = String(period.month);
+      if (ySel) ySel.value = String(period.year);
+
+      const rangeEl = document.getElementById(`public-period-range`);
+      const recDateEl = document.getElementById(`public-record-date`);
+      if (rangeEl) rangeEl.textContent = formatPeriodRangeText(period);
+      if (recDateEl) recDateEl.textContent = `Tanggal Catat: ${formatIndoDate(period.recordDate)}`;
+
+      populatePublicCustomerSelect();
+      renderPublicCustomerCard();
+      renderPublicStats(period);
+      renderPublicDirectoryTable();
+    }
+
+    function renderPublicCustomerCard() {
+      const period = getActivePeriod();
+      let cust = appState.customers.find(c => c.id === appState.selectedCustomerId);
+      if (!cust && appState.customers.length > 0) {
+        cust = appState.customers[0];
+        appState.selectedCustomerId = cust.id;
+      }
+      const card = document.getElementById(`public-bill-card`);
+      if (!cust) {
+        if (card) card.setAttribute(`data-status`, `info`);
+        return;
+      }
+
+      const rec = period.records[cust.id] || {
+        meterAwal: cust.initialMeter,
+        meterAkhir: cust.initialMeter,
+        membership: cust.membership,
+        statusAir: `Belum Bayar`,
+        statusWajib: cust.membership === `Anggota` ? `Belum Bayar` : `N/A`,
+        tanggalBayar: ``,
+        jumlahDibayar: 0,
+        catatan: ``
+      };
+      const bill = computeBill(rec);
+
+      if (card) {
+        if (bill.fullyPaid) card.setAttribute(`data-status`, `ok`);
+        else if (bill.statusAir === `Lunas` || bill.statusWajib === `Lunas`) card.setAttribute(`data-status`, `warn`);
+        else card.setAttribute(`data-status`, `alert`);
+      }
+
+      const codeEl = document.getElementById(`pub-cust-code`);
+      const nameEl = document.getElementById(`pub-cust-name`);
+      const memBadge = document.getElementById(`pub-cust-member-badge`);
+      if (codeEl) codeEl.textContent = `Pelanggan #${String(cust.no).padStart(2, `0`)}`;
+      if (nameEl) nameEl.textContent = cust.name;
+      if (memBadge) {
+        memBadge.textContent = bill.isAnggota ? `Anggota` : `Bukan Anggota`;
+        memBadge.setAttribute(`data-status`, bill.isAnggota ? `info` : `neutral`);
+      }
+
+      const badgeAir = document.getElementById(`pub-badge-air`);
+      if (badgeAir) {
+        badgeAir.textContent = bill.statusAir;
+        badgeAir.setAttribute(`data-status`, bill.statusAir === `Lunas` ? `ok` : `alert`);
+      }
+
+      const badgeWajib = document.getElementById(`pub-badge-wajib`);
+      if (badgeWajib) {
+        if (!bill.isAnggota) {
+          badgeWajib.textContent = `N/A (Bukan Anggota)`;
+          badgeWajib.setAttribute(`data-status`, `neutral`);
+        } else {
+          badgeWajib.textContent = bill.statusWajib;
+          badgeWajib.setAttribute(`data-status`, bill.statusWajib === `Lunas` ? `ok` : `alert`);
+        }
+      }
+
+      const mAwalEl = document.getElementById(`pub-meter-awal`);
+      const mAkhirEl = document.getElementById(`pub-meter-akhir`);
+      const mPakaiEl = document.getElementById(`pub-pemakaian`);
+      if (mAwalEl) mAwalEl.innerHTML = `${padMeter(bill.meterAwal)} <span class="kicker">m&sup3;</span>`;
+      if (mAkhirEl) mAkhirEl.innerHTML = `${padMeter(bill.meterAkhir)} <span class="kicker">m&sup3;</span>`;
+      if (mPakaiEl) mPakaiEl.innerHTML = `${bill.pakai} <span class="kicker">m&sup3;</span>`;
+
+      const formulaEl = document.getElementById(`pub-air-formula`);
+      const bAirEl = document.getElementById(`pub-biaya-air`);
+      const bBebanEl = document.getElementById(`pub-biaya-beban`);
+      const wNoteEl = document.getElementById(`pub-wajib-note`);
+      const bWajibEl = document.getElementById(`pub-biaya-wajib`);
+      const totalEl = document.getElementById(`pub-total-tagihan`);
+      const paidInfoEl = document.getElementById(`pub-paid-info`);
+      const noteEl = document.getElementById(`pub-receipt-note`);
+
+      if (formulaEl) formulaEl.textContent = `${bill.pakai} m\u00B3 \u00D7 ${formatRp(appState.tarifPerM3)}/m\u00B3`;
+      if (bAirEl) bAirEl.textContent = formatRp(bill.biayaAir);
+      if (bBebanEl) bBebanEl.textContent = formatRp(bill.biayaBeban);
+      if (wNoteEl) {
+        wNoteEl.textContent = bill.isAnggota
+          ? `Iuran wajib status Anggota`
+          : `Tidak berlaku untuk status Bukan Anggota`;
+      }
+      if (bWajibEl) bWajibEl.textContent = bill.isAnggota ? formatRp(bill.biayaWajib) : `N/A`;
+      if (totalEl) totalEl.textContent = formatRp(bill.total);
+
+      if (paidInfoEl) {
+        const paidAmt = Number(rec.jumlahDibayar) || 0;
+        if (paidAmt > 0 || bill.fullyPaid) {
+          const dispAmt = paidAmt > 0 ? paidAmt : bill.total;
+          const dt = rec.tanggalBayar ? ` pada ${formatIndoDate(rec.tanggalBayar)}` : ``;
+          paidInfoEl.textContent = `Dibayarkan ${formatRp(dispAmt)}${dt}`;
+        } else {
+          paidInfoEl.textContent = `Belum ada pembayaran tercatat`;
+        }
+      }
+      if (noteEl) {
+        noteEl.textContent = `Catatan: ${rec.catatan ? rec.catatan : `\u2014`}`;
+      }
+    }
+
+    function renderPublicStats(period) {
+      const stats = computePeriodStats(period);
+      const totM3 = document.getElementById(`pub-stat-total-m3`);
+      const custCnt = document.getElementById(`pub-stat-cust-count`);
+      const lunasCnt = document.getElementById(`pub-stat-lunas-count`);
+      const prog = document.getElementById(`pub-stat-progress`);
+      const maxM3 = document.getElementById(`pub-stat-max-m3`);
+      const maxName = document.getElementById(`pub-stat-max-name`);
+      const minM3 = document.getElementById(`pub-stat-min-m3`);
+      const minName = document.getElementById(`pub-stat-min-name`);
+
+      if (totM3) totM3.textContent = `${stats.totalPakai} m\u00B3`;
+      if (custCnt) custCnt.textContent = `Dari ${stats.totalPelanggan} pelanggan`;
+      if (lunasCnt) lunasCnt.textContent = `${stats.lunasAirCount} / ${stats.totalPelanggan}`;
+      if (prog) {
+        const pct = stats.totalPelanggan > 0 ? Math.round((stats.lunasAirCount / stats.totalPelanggan) * 100) : 0;
+        prog.style.width = `${pct}%`;
+      }
+      if (maxM3) maxM3.textContent = `${stats.maxPakai} m\u00B3`;
+      if (maxName) maxName.textContent = stats.maxPakai > 0 ? stats.maxName : `Belum ada pemakaian`;
+      if (minM3) minM3.textContent = `${stats.minPakai} m\u00B3`;
+      if (minName) minName.textContent = stats.totalPelanggan > 0 ? stats.minName : `\u2014`;
+    }
+
+    function renderPublicDirectoryTable() {
+      const period = getActivePeriod();
+      const tbody = document.getElementById(`public-directory-tbody`);
+      const tfoot = document.getElementById(`public-directory-tfoot`);
+      if (!tbody || !tfoot) return;
+
+      const list = appState.customers.filter(c =>
+        !publicSearchQuery || c.name.toLowerCase().includes(publicSearchQuery)
+      );
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: var(--space-lg); color: var(--on-surface-variant);">Tidak ada pelanggan yang sesuai dengan kata kunci pencarian.</td></tr>`;
+        tfoot.innerHTML = ``;
+        return;
+      }
+
+      let rowsHtml = ``;
+      let sumPakai = 0;
+      let sumTotal = 0;
+      for (let i = 0; i < list.length; i++) {
+        const c = list[i];
+        const rec = period.records[c.id];
+        const bill = computeBill(rec);
+        sumPakai += bill.pakai;
+        sumTotal += bill.total;
+        const selectedClass = c.id === appState.selectedCustomerId ? `is-selected` : ``;
+        const airStatus = bill.statusAir === `Lunas` ? `ok` : `alert`;
+        const wajibStatus = !bill.isAnggota ? `neutral` : (bill.statusWajib === `Lunas` ? `ok` : `alert`);
+
+        rowsHtml += `
+          <tr class="${selectedClass}" style="cursor: pointer;" onclick="onPublicCustomerSelect('${escapeHtml(c.id)}')">
+            <td class="tabular">${c.no}</td>
+            <td style="font-weight: 700;">${escapeHtml(c.name)}</td>
+            <td><span class="chip" data-status="${bill.isAnggota ? `info` : `neutral`}">${bill.isAnggota ? `Anggota` : `Bukan Anggota`}</span></td>
+            <td class="num">${padMeter(bill.meterAwal)}</td>
+            <td class="num">${padMeter(bill.meterAkhir)}</td>
+            <td class="num">${bill.pakai}</td>
+            <td class="num" style="font-weight: 700;">${formatRp(bill.total)}</td>
+            <td><span class="chip" data-status="${airStatus}">${bill.statusAir}</span></td>
+            <td><span class="chip" data-status="${wajibStatus}">${bill.statusWajib}</span></td>
+          </tr>`;
+      }
+
+      tbody.innerHTML = rowsHtml;
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="5">Total (${list.length} pelanggan ditampilkan)</td>
+          <td class="num">${sumPakai} m&sup3;</td>
+          <td class="num">${formatRp(sumTotal)}</td>
+          <td colspan="2"></td>
+        </tr>`;
+    }
+
+    /* =========================================================
+       RENDER PANEL ADMIN & PEMBUKUAN
+       ========================================================= */
+    function renderAdminView() {
+      if (!isAdminAuthenticated) return;
+      const period = getActivePeriod();
+      const stats = computePeriodStats(period);
+
+      /* KPI Cards */
+      const kpiTotalRp = document.getElementById(`adm-kpi-total-rp`);
+      const kpiPeriodLbl = document.getElementById(`adm-kpi-period-label`);
+      const kpiPaidRp = document.getElementById(`adm-kpi-paid-rp`);
+      const kpiPaidCnt = document.getElementById(`adm-kpi-paid-count`);
+      const kpiUnpaidRp = document.getElementById(`adm-kpi-unpaid-rp`);
+      const kpiUnpaidCnt = document.getElementById(`adm-kpi-unpaid-count`);
+      const kpiTotalM3 = document.getElementById(`adm-kpi-total-m3`);
+      const kpiMinMax = document.getElementById(`adm-kpi-minmax-m3`);
+
+      if (kpiTotalRp) kpiTotalRp.textContent = formatRp(stats.totalTagihan);
+      if (kpiPeriodLbl) kpiPeriodLbl.textContent = `Periode ${MONTH_NAMES[period.month - 1]} ${period.year}`;
+      if (kpiPaidRp) kpiPaidRp.textContent = formatRp(stats.totalTerbayar);
+      if (kpiPaidCnt) kpiPaidCnt.textContent = `${stats.lunasAirCount} dari ${stats.totalPelanggan} lunas air`;
+      if (kpiUnpaidRp) kpiUnpaidRp.textContent = formatRp(stats.totalTunggakan);
+      if (kpiUnpaidCnt) kpiUnpaidCnt.textContent = `${stats.belumAirCount} pelanggan belum bayar`;
+      if (kpiTotalM3) kpiTotalM3.textContent = `${stats.totalPakai} m\u00B3`;
+      if (kpiMinMax) kpiMinMax.textContent = `Terbanyak: ${stats.maxPakai} m\u00B3 \u2022 Sedikit: ${stats.minPakai} m\u00B3`;
+
+      /* Period Navigation & Metadata Form */
+      const admM = document.getElementById(`admin-month-select`);
+      const admY = document.getElementById(`admin-year-select`);
+      const recDate = document.getElementById(`admin-record-date`);
+      const sDay = document.getElementById(`period-start-day`);
+      const sMonth = document.getElementById(`period-start-month`);
+      const sYear = document.getElementById(`period-start-year`);
+      const eDay = document.getElementById(`period-end-day`);
+      const eMonth = document.getElementById(`period-end-month`);
+      const eYear = document.getElementById(`period-end-year`);
+      const sumText = document.getElementById(`admin-period-summary-text`);
+
+      if (admM) admM.value = String(period.month);
+      if (admY) admY.value = String(period.year);
+      if (recDate) recDate.value = period.recordDate || ``;
+      if (sDay) sDay.value = String(period.startDay);
+      if (sMonth) sMonth.value = String(period.startMonth);
+      if (sYear) sYear.value = String(period.startYear);
+      if (eDay) eDay.value = String(period.endDay);
+      if (eMonth) eMonth.value = String(period.endMonth);
+      if (eYear) eYear.value = String(period.endYear);
+      if (sumText) sumText.textContent = `Periode Pemakaian Aktif: ${formatPeriodRangeText(period)} (Catat: ${formatIndoDate(period.recordDate)})`;
+
+      /* Editor Customer Select */
+      const editSel = document.getElementById(`edit-customer-select`);
+      if (editSel) {
+        const prevVal = editSel.value || appState.selectedCustomerId;
+        let opts = ``;
+        for (let i = 0; i < appState.customers.length; i++) {
+          const c = appState.customers[i];
+          opts += `<option value="${escapeHtml(c.id)}">${c.no}. ${escapeHtml(c.name)}</option>`;
+        }
+        editSel.innerHTML = opts;
+        if (appState.customers.some(c => c.id === prevVal)) {
+          editSel.value = prevVal;
+        } else if (appState.customers.length > 0) {
+          editSel.value = appState.customers[0].id;
+        }
+        loadCustomerIntoEditor(editSel.value);
+      }
+
+      renderAdminTable();
+      if (currentAdminTab === `customers`) renderCustomersManager();
+    }
+
+    function saveAdminPeriodMetadata() {
+      if (!isAdminAuthenticated) return;
+      const period = getActivePeriod();
+      const sDay = parseInt(document.getElementById(`period-start-day`).value, 10) || 1;
+      const sMonth = parseInt(document.getElementById(`period-start-month`).value, 10) || period.month;
+      const sYear = parseInt(document.getElementById(`period-start-year`).value, 10) || period.year;
+      const eDay = parseInt(document.getElementById(`period-end-day`).value, 10) || 1;
+      const eMonth = parseInt(document.getElementById(`period-end-month`).value, 10) || period.month;
+      const eYear = parseInt(document.getElementById(`period-end-year`).value, 10) || period.year;
+      const recDate = document.getElementById(`admin-record-date`).value;
+
+      period.startDay = Math.min(31, Math.max(1, sDay));
+      period.startMonth = sMonth;
+      period.startYear = sYear;
+      period.endDay = Math.min(31, Math.max(1, eDay));
+      period.endMonth = eMonth;
+      period.endYear = eYear;
+      if (recDate) period.recordDate = recDate;
+
+      persistState(`Periode pencatatan diperbarui`);
+      renderAdminView();
+      showToast(`Tanggal periode pencatatan pemakaian air berhasil disimpan.`, `ok`);
+    }
+
+    function syncMeterFromPreviousMonth() {
+      if (!isAdminAuthenticated) return;
+      const period = getActivePeriod();
+      const prevKey = findPreviousPeriodKey(period.key, appState.periods);
+      if (!prevKey) {
+        showToast(`Belum ada data pencatatan di bulan sebelum ${MONTH_NAMES[period.month - 1]} ${period.year}.`, `info`);
+        return;
+      }
+      const prevPeriod = appState.periods[prevKey];
+      let updatedCount = 0;
+      for (let i = 0; i < appState.customers.length; i++) {
+        const cust = appState.customers[i];
+        const prevRec = prevPeriod.records[cust.id];
+        const curRec = period.records[cust.id];
+        if (prevRec && curRec) {
+          const prevEnd = Number(prevRec.meterAkhir) || 0;
+          const oldStart = Number(curRec.meterAwal) || 0;
+          if (curRec.meterAkhir === oldStart) {
+            curRec.meterAkhir = prevEnd;
+          }
+          curRec.meterAwal = prevEnd;
+          updatedCount++;
+        }
+      }
+      persistState(`Sinkronisasi meter awal dari ${prevKey}`);
+      renderAdminView();
+      const parsedPrev = parsePeriodKey(prevKey);
+      showToast(`Meteran awal ${updatedCount} pelanggan berhasil disinkronkan dari meter akhir ${MONTH_NAMES[parsedPrev.month - 1]} ${parsedPrev.year}.`, `ok`);
+    }
+
+    function propagateMeterEndForward(fromKey, custId, oldEnd, newEnd) {
+      const keys = Object.keys(appState.periods).sort();
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        if (k <= fromKey) continue;
+        const nextRec = appState.periods[k].records[custId];
+        if (!nextRec) break;
+        const prevNextStart = Number(nextRec.meterAwal) || 0;
+        nextRec.meterAwal = newEnd;
+        if (Number(nextRec.meterAkhir) === prevNextStart || Number(nextRec.meterAkhir) === oldEnd) {
+          nextRec.meterAkhir = newEnd;
+        }
+        oldEnd = Number(nextRec.meterAkhir) || newEnd;
+        newEnd = oldEnd;
+        break;
+      }
+    }
+
+    function loadCustomerIntoEditor(custId) {
+      const period = getActivePeriod();
+      const cust = appState.customers.find(c => c.id === custId);
+      if (!cust) return;
+      const rec = period.records[cust.id];
+      if (!rec) return;
+
+      const sel = document.getElementById(`edit-customer-select`);
+      if (sel && sel.value !== custId) sel.value = custId;
+
+      document.getElementById(`edit-meter-awal`).value = String(rec.meterAwal);
+      document.getElementById(`edit-meter-akhir`).value = String(rec.meterAkhir);
+      document.getElementById(`edit-membership`).value = rec.membership || cust.membership;
+      document.getElementById(`edit-status-air`).value = rec.statusAir || `Belum Bayar`;
+
+      const statusWajibEl = document.getElementById(`edit-status-wajib`);
+      if ((rec.membership || cust.membership) === `Anggota`) {
+        statusWajibEl.disabled = false;
+        statusWajibEl.value = rec.statusWajib === `Lunas` ? `Lunas` : `Belum Bayar`;
+      } else {
+        statusWajibEl.value = `N/A`;
+        statusWajibEl.disabled = true;
+      }
+
+      document.getElementById(`edit-tanggal-bayar`).value = rec.tanggalBayar || ``;
+      document.getElementById(`edit-jumlah-dibayar`).value = rec.jumlahDibayar ? String(rec.jumlahDibayar) : `0`;
+      document.getElementById(`edit-no-kuitansi`).value = rec.noKuitansi || ``;
+      document.getElementById(`edit-catatan`).value = rec.catatan || ``;
+
+      updateEditorLivePreview();
+    }
+
+    function onEditorMembershipChange() {
+      const mem = document.getElementById(`edit-membership`).value;
+      const statusWajibEl = document.getElementById(`edit-status-wajib`);
+      if (mem === `Anggota`) {
+        statusWajibEl.disabled = false;
+        if (statusWajibEl.value === `N/A`) statusWajibEl.value = `Belum Bayar`;
+      } else {
+        statusWajibEl.value = `N/A`;
+        statusWajibEl.disabled = true;
+      }
+      updateEditorLivePreview();
+    }
+
+    function updateEditorLivePreview() {
+      const meterAwal = Number(document.getElementById(`edit-meter-awal`).value) || 0;
+      const meterAkhir = Number(document.getElementById(`edit-meter-akhir`).value) || 0;
+      const mem = document.getElementById(`edit-membership`).value;
+      const bill = computeBill({
+        meterAwal: meterAwal,
+        meterAkhir: meterAkhir,
+        membership: mem,
+        statusAir: `Belum Bayar`,
+        statusWajib: mem === `Anggota` ? `Belum Bayar` : `N/A`
+      });
+
+      document.getElementById(`preview-pakai`).textContent = `${bill.pakai} m\u00B3`;
+      document.getElementById(`preview-biaya-air`).textContent = formatRp(bill.biayaAir);
+      document.getElementById(`preview-beban`).textContent = formatRp(bill.biayaBeban);
+      document.getElementById(`preview-wajib`).textContent = bill.isAnggota ? formatRp(bill.biayaWajib) : `N/A`;
+      document.getElementById(`preview-total`).textContent = formatRp(bill.total);
+    }
+
+    function fillExactTotalIntoEditor() {
+      const meterAwal = Number(document.getElementById(`edit-meter-awal`).value) || 0;
+      const meterAkhir = Number(document.getElementById(`edit-meter-akhir`).value) || 0;
+      const mem = document.getElementById(`edit-membership`).value;
+      const bill = computeBill({ meterAwal: meterAwal, meterAkhir: meterAkhir, membership: mem });
+      document.getElementById(`edit-jumlah-dibayar`).value = String(bill.total);
+    }
+
+    function saveCustomerRecordFromEditor(markAllPaid) {
+      if (!isAdminAuthenticated) return;
+      const custId = document.getElementById(`edit-customer-select`).value;
+      const period = getActivePeriod();
+      const cust = appState.customers.find(c => c.id === custId);
+      if (!cust) return;
+      const rec = period.records[cust.id];
+      const oldEnd = Number(rec.meterAkhir) || 0;
+
+      const meterAwal = Math.max(0, Number(document.getElementById(`edit-meter-awal`).value) || 0);
+      const meterAkhir = Math.max(0, Number(document.getElementById(`edit-meter-akhir`).value) || 0);
+      if (meterAkhir < meterAwal) {
+        showToast(`Meteran Akhir (${meterAkhir}) tidak boleh lebih kecil dari Meteran Awal (${meterAwal}).`, `error`);
+        return;
+      }
+
+      const mem = document.getElementById(`edit-membership`).value;
+      let statusAir = document.getElementById(`edit-status-air`).value;
+      let statusWajib = mem === `Anggota` ? document.getElementById(`edit-status-wajib`).value : `N/A`;
+      let tanggalBayar = document.getElementById(`edit-tanggal-bayar`).value;
+      let jumlahDibayar = Math.max(0, Number(document.getElementById(`edit-jumlah-dibayar`).value) || 0);
+      const noKuitansi = document.getElementById(`edit-no-kuitansi`).value.trim();
+      const catatan = document.getElementById(`edit-catatan`).value.trim();
+
+      const bill = computeBill({ meterAwal: meterAwal, meterAkhir: meterAkhir, membership: mem });
+
+      if (markAllPaid) {
+        statusAir = `Lunas`;
+        if (mem === `Anggota`) statusWajib = `Lunas`;
+        if (!tanggalBayar) tanggalBayar = period.recordDate || `2026-12-03`;
+        if (jumlahDibayar === 0) jumlahDibayar = bill.total;
+      }
+
+      rec.meterAwal = meterAwal;
+      rec.meterAkhir = meterAkhir;
+      rec.membership = mem;
+      cust.membership = mem;
+      rec.statusAir = statusAir;
+      rec.statusWajib = statusWajib;
+      rec.tanggalBayar = tanggalBayar;
+      rec.jumlahDibayar = jumlahDibayar;
+      rec.noKuitansi = noKuitansi || `KWT-TA/${period.year}${String(period.month).padStart(2, `0`)}/${String(cust.no).padStart(3, `0`)}`;
+      rec.catatan = catatan;
+
+      propagateMeterEndForward(period.key, cust.id, oldEnd, meterAkhir);
+      persistState(`Pembaruan ${cust.name}`);
+      renderAdminView();
+      showToast(`Data pembayaran ${cust.name} berhasil disimpan (${bill.pakai} m\u00B3, total ${formatRp(bill.total)}).`, `ok`);
+    }
+
+    function quickToggleLunas(custId) {
+      if (!isAdminAuthenticated) return;
+      const period = getActivePeriod();
+      const cust = appState.customers.find(c => c.id === custId);
+      if (!cust || !period.records[custId]) return;
+      const rec = period.records[custId];
+      const bill = computeBill(rec);
+
+      if (bill.fullyPaid) {
+        rec.statusAir = `Belum Bayar`;
+        if (rec.membership === `Anggota`) rec.statusWajib = `Belum Bayar`;
+        rec.jumlahDibayar = 0;
+        rec.tanggalBayar = ``;
+      } else {
+        rec.statusAir = `Lunas`;
+        if (rec.membership === `Anggota`) rec.statusWajib = `Lunas`;
+        rec.jumlahDibayar = bill.total;
+        if (!rec.tanggalBayar) rec.tanggalBayar = period.recordDate || `2026-12-03`;
+        if (!rec.noKuitansi) rec.noKuitansi = `KWT-TA/${period.year}${String(period.month).padStart(2, `0`)}/${String(cust.no).padStart(3, `0`)}`;
+      }
+      persistState(`Status bayar ${cust.name}`);
+      renderAdminView();
+      showToast(`Status pembayaran ${cust.name} diperbarui.`, `ok`);
+    }
+
+    function renderAdminTable() {
+      if (!isAdminAuthenticated) return;
+      const period = getActivePeriod();
+      const tbody = document.getElementById(`admin-recap-tbody`);
+      const tfoot = document.getElementById(`admin-recap-tfoot`);
+      if (!tbody || !tfoot) return;
+
+      const q = (document.getElementById(`admin-table-search`).value || ``).trim().toLowerCase();
+      const fAir = document.getElementById(`admin-filter-air`).value;
+      const fMem = document.getElementById(`admin-filter-member`).value;
+
+      const filtered = appState.customers.filter(c => {
+        const rec = period.records[c.id];
+        if (!rec) return false;
+        if (q && !c.name.toLowerCase().includes(q)) return false;
+        if (fAir !== `all` && rec.statusAir !== fAir) return false;
+        if (fMem !== `all` && rec.membership !== fMem) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="13" style="text-align: center; padding: var(--space-lg); color: var(--on-surface-variant);">Tidak ada data pelanggan yang sesuai filter.</td></tr>`;
+        tfoot.innerHTML = ``;
+        return;
+      }
+
+      let rows = ``;
+      let sumPakai = 0;
+      let sumAir = 0;
+      let sumBeban = 0;
+      let sumWajib = 0;
+      let sumTotal = 0;
+
+      for (let i = 0; i < filtered.length; i++) {
+        const c = filtered[i];
+        const rec = period.records[c.id];
+        const bill = computeBill(rec);
+        sumPakai += bill.pakai;
+        sumAir += bill.biayaAir;
+        sumBeban += bill.biayaBeban;
+        sumWajib += bill.biayaWajib;
+        sumTotal += bill.total;
+
+        const airChip = bill.statusAir === `Lunas` ? `ok` : `alert`;
+        const wajibChip = !bill.isAnggota ? `neutral` : (bill.statusWajib === `Lunas` ? `ok` : `alert`);
+
+        rows += `
+          <tr>
+            <td class="tabular">${c.no}</td>
+            <td style="font-weight: 700;">${escapeHtml(c.name)}</td>
+            <td><span class="chip" data-status="${bill.isAnggota ? `info` : `neutral`}">${bill.isAnggota ? `Anggota` : `Bukan Anggota`}</span></td>
+            <td class="num">${padMeter(bill.meterAwal)}</td>
+            <td class="num">${padMeter(bill.meterAkhir)}</td>
+            <td class="num">${bill.pakai}</td>
+            <td class="num">${formatRp(bill.biayaAir)}</td>
+            <td class="num">${formatRp(bill.biayaBeban)}</td>
+            <td class="num">${bill.isAnggota ? formatRp(bill.biayaWajib) : `N/A`}</td>
+            <td class="num" style="font-weight: 700;">${formatRp(bill.total)}</td>
+            <td><span class="chip" data-status="${airChip}">${bill.statusAir}</span></td>
+            <td><span class="chip" data-status="${wajibChip}">${bill.statusWajib}</span></td>
+            <td>
+              <div class="flex-wrap" style="flex-wrap: nowrap;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="focusCustomerEditor('${escapeHtml(c.id)}')">Edit</button>
+                <button type="button" class="btn ${bill.fullyPaid ? `btn-secondary` : `btn-ok`} btn-sm" onclick="quickToggleLunas('${escapeHtml(c.id)}')">${bill.fullyPaid ? `Batal Lunas` : `Lunas`}</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openAdminReceipt('${escapeHtml(c.id)}')">Kuitansi</button>
+              </div>
+            </td>
+          </tr>`;
+      }
+
+      tbody.innerHTML = rows;
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="5">Jumlah (${filtered.length} pelanggan)</td>
+          <td class="num">${sumPakai} m&sup3;</td>
+          <td class="num">${formatRp(sumAir)}</td>
+          <td class="num">${formatRp(sumBeban)}</td>
+          <td class="num">${formatRp(sumWajib)}</td>
+          <td class="num">${formatRp(sumTotal)}</td>
+          <td colspan="3"></td>
+        </tr>`;
+    }
+
+    function focusCustomerEditor(custId) {
+      loadCustomerIntoEditor(custId);
+      const el = document.getElementById(`admin-payment-editor`);
+      if (el) el.scrollIntoView({ behavior: `smooth`, block: `nearest` });
+    }
+
+    /* =========================================================
+       KELOLA PELANGGAN (TAMBAH & HAPUS)
+       ========================================================= */
+    function handleAddNewCustomer(e) {
+      if (e) e.preventDefault();
+      if (!isAdminAuthenticated) return;
+      const nameInput = document.getElementById(`new-cust-name`);
+      const meterInput = document.getElementById(`new-cust-meter`);
+      const memInput = document.getElementById(`new-cust-member`);
+      if (!nameInput || !meterInput || !memInput) return;
+
+      const name = nameInput.value.trim();
+      if (!name) {
+        showToast(`Nama pelanggan baru wajib diisi.`, `error`);
+        return;
+      }
+      const initialMeter = Math.max(0, parseInt(meterInput.value, 10) || 0);
+      const membership = memInput.value === `Anggota` ? `Anggota` : `Bukan Anggota`;
+      const nextNo = appState.customers.length > 0
+        ? Math.max.apply(null, appState.customers.map(c => c.no)) + 1
+        : 1;
+      const newId = `c` + Date.now();
+
+      const newCust = {
+        id: newId,
+        no: nextNo,
+        name: name,
+        initialMeter: initialMeter,
+        membership: membership
+      };
+      appState.customers.push(newCust);
+
+      const periodKeys = Object.keys(appState.periods);
+      for (let i = 0; i < periodKeys.length; i++) {
+        appState.periods[periodKeys[i]].records[newId] = {
+          meterAwal: initialMeter,
+          meterAkhir: initialMeter,
+          membership: membership,
+          statusAir: `Belum Bayar`,
+          statusWajib: membership === `Anggota` ? `Belum Bayar` : `N/A`,
+          tanggalBayar: ``,
+          jumlahDibayar: 0,
+          catatan: ``,
+          noKuitansi: ``
+        };
+      }
+
+      nameInput.value = ``;
+      meterInput.value = `0`;
+      persistState(`Pelanggan baru: ${name}`);
+      renderCustomersManager();
+      renderAdminView();
+      showToast(`Pelanggan baru "${name}" berhasil ditambahkan dengan meteran awal ${padMeter(initialMeter)}.`, `ok`);
+    }
+
+    function handleDeleteCustomer(custId, btn) {
+      if (!isAdminAuthenticated) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.classList.remove(`btn-danger`);
+        btn.classList.add(`btn-danger-armed`);
+        btn.textContent = `Klik lagi untuk Hapus`;
+        return;
+      }
+      const idx = appState.customers.findIndex(c => c.id === custId);
+      if (idx === -1) return;
+      const removedName = appState.customers[idx].name;
+      appState.customers.splice(idx, 1);
+
+      /* Renumber customers sequentially */
+      for (let i = 0; i < appState.customers.length; i++) {
+        appState.customers[i].no = i + 1;
+      }
+
+      const periodKeys = Object.keys(appState.periods);
+      for (let i = 0; i < periodKeys.length; i++) {
+        delete appState.periods[periodKeys[i]].records[custId];
+      }
+
+      if (appState.selectedCustomerId === custId) {
+        appState.selectedCustomerId = appState.customers.length > 0 ? appState.customers[0].id : ``;
+      }
+
+      persistState(`Hapus pelanggan: ${removedName}`);
+      renderCustomersManager();
+      renderAdminView();
+      showToast(`Pelanggan "${removedName}" telah dihapus dari daftar.`, `info`);
+    }
+
+    function renderCustomersManager() {
+      const tbody = document.getElementById(`admin-customers-tbody`);
+      const countEl = document.getElementById(`master-cust-count`);
+      if (countEl) countEl.textContent = String(appState.customers.length);
+      if (!tbody) return;
+
+      let html = ``;
+      for (let i = 0; i < appState.customers.length; i++) {
+        const c = appState.customers[i];
+        html += `
+          <tr>
+            <td class="tabular">${c.no}</td>
+            <td style="font-weight: 700;">${escapeHtml(c.name)}</td>
+            <td class="num">${padMeter(c.initialMeter)} m&sup3;</td>
+            <td><span class="chip" data-status="${c.membership === `Anggota` ? `info` : `neutral`}">${c.membership}</span></td>
+            <td>
+              <button type="button" class="btn btn-danger btn-sm" onclick="handleDeleteCustomer('${escapeHtml(c.id)}', this)">Hapus</button>
+            </td>
+          </tr>`;
+      }
+      tbody.innerHTML = html;
+    }
+
+    /* =========================================================
+       IMPOR DATA PDF / FILE, EKSPOR JSON/EXCEL & KEAMANAN
+       ========================================================= */
+    function handleImportFileUpload(inputEl) {
+      if (!isAdminAuthenticated || !inputEl.files || !inputEl.files[0]) return;
+      const file = inputEl.files[0];
+      const nameLower = file.name.toLowerCase();
+
+      if (nameLower.endsWith(`.json`)) {
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!parsed.customers || !parsed.periods) {
+              showToast(`Format file JSON tidak sesuai struktur backup PAM Tirta Anyar.`, `error`);
+              return;
+            }
+            appState = parsed;
+            if (!appState.adminToken) appState.adminToken = `ADMIN123`;
+            ensurePeriod(appState.selectedPeriodKey || `2026-11`);
+            persistState(`Impor JSON berhasil`);
+            renderAdminView();
+            showToast(`Cadangan JSON berhasil dipulihkan (${appState.customers.length} pelanggan).`, `ok`);
+          } catch (err) {
+            showToast(`Gagal membaca file JSON: pastikan file valid.`, `error`);
+          }
+        };
+        reader.readAsText(file);
+        return;
+      }
+
+      if (nameLower.endsWith(`.pdf`)) {
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+          const buffer = ev.target.result;
+          const bytes = new Uint8Array(buffer);
+          let latin = ``;
+          for (let i = 0; i < bytes.length; i++) {
+            const ch = bytes[i];
+            latin += (ch >= 32 && ch <= 126) || ch === 10 || ch === 13 ? String.fromCharCode(ch) : ` `;
+          }
+          const matches = latin.match(/\(([^()]{2,80})\)\s*Tj/g);
+          let extracted = ``;
+          if (matches && matches.length > 0) {
+            extracted = matches.map(m => m.replace(/^\(|\)\s*Tj$/g, ``)).join(` `);
+          }
+          const ta = document.getElementById(`import-text-area`);
+          if (extracted.trim().length > 20) {
+            if (ta) ta.value = extracted;
+            showToast(`Teks berhasil diekstrak dari PDF. Klik "Analisis & Pratinjau Data" untuk memverifikasi.`, `info`);
+          } else {
+            showToast(`File PDF terkompresi biner terdeteksi. Silakan salin-tempel isi tabel dari pembaca PDF ke kotak teks di bawah ini, atau gunakan file CSV/JSON.`, `info`);
+          }
+        };
+        reader.readAsArrayBuffer(file);
+        return;
+      }
+
+      /* CSV or TXT */
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const ta = document.getElementById(`import-text-area`);
+        if (ta) ta.value = ev.target.result || ``;
+        parseAndPreviewImportText();
+      };
+      reader.readAsText(file);
+    }
+
+    function loadSamplePdfText() {
+      const sample = [
+        `1 | Wy Karnya | 00472 | 00472 | Belum Bayar`,
+        `2 | Nang Genting | 00193 | 00193 | Belum Bayar`,
+        `3 | Bu Wy Juni | 00028 | 00028 | Belum Bayar`,
+        `4 | Kd Suherman | 00236 | 00236 | Belum Bayar`,
+        `5 | Md Suara | 00762 | 00762 | Belum Bayar`,
+        `24 | Nang Purwata | 00725 | 00725 | Belum Bayar`
+      ].join(`\n`);
+      const ta = document.getElementById(`import-text-area`);
+      if (ta) ta.value = sample;
+      parseAndPreviewImportText();
+    }
+
+    function parseAndPreviewImportText() {
+      const ta = document.getElementById(`import-text-area`);
+      if (!ta) return;
+      const raw = ta.value.trim();
+      if (!raw) {
+        showToast(`Kotak teks impor masih kosong.`, `error`);
+        return;
+      }
+
+      const lines = raw.split(/\r?\n/);
+      const results = [];
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+
+        /* Skip header lines */
+        const lower = line.toLowerCase();
+        if (lower.includes(`meteran`) || lower.includes(`pembayaran (rp)`) || lower.startsWith(`no;`) || lower.startsWith(`no,`)) {
+          continue;
+        }
+
+        let name = ``;
+        let meterAwal = null;
+        let meterAkhir = null;
+        let statusAir = lower.includes(`lunas`) ? `Lunas` : `Belum Bayar`;
+
+        if (line.includes(`|`) || line.includes(`;`) || line.includes(`,`) || line.includes(`\t`)) {
+          const cols = line.split(/[|;,\t]/).map(s => s.trim()).filter(Boolean);
+          if (cols.length >= 4) {
+            const firstIsNum = /^\d+$/.test(cols[0]);
+            name = firstIsNum ? cols[1] : cols[0];
+            const mIdx = firstIsNum ? 2 : 1;
+            meterAwal = parseInt(cols[mIdx].replace(/\D/g, ``), 10);
+            meterAkhir = parseInt(cols[mIdx + 1].replace(/\D/g, ``), 10);
+          }
+        } else {
+          /* Whitespace PDF line: e.g. "1 Wy Karnya 00472 00485 13 ..." */
+          const match = line.match(/^\d+\s+(.+?)\s+(\d{3,6})\s+(\d{3,6})(?:\s|$)/);
+          if (match) {
+            name = match[1].trim();
+            meterAwal = parseInt(match[2], 10);
+            meterAkhir = parseInt(match[3], 10);
+          }
+        }
+
+        if (name && !isNaN(meterAwal) && !isNaN(meterAkhir)) {
+          results.push({
+            name: name,
+            meterAwal: meterAwal,
+            meterAkhir: meterAkhir,
+            statusAir: statusAir
+          });
+        }
+      }
+
+      parsedImportRows = results;
+      const box = document.getElementById(`import-preview-box`);
+      const title = document.getElementById(`import-preview-title`);
+      const tbody = document.getElementById(`import-preview-tbody`);
+
+      if (results.length === 0) {
+        if (box) box.classList.add(`hidden`);
+        showToast(`Tidak ada baris data meteran yang dikenali. Pastikan format memuat: No, Nama, Meter Awal, Meter Akhir.`, `error`);
+        return;
+      }
+
+      if (title) title.textContent = `${results.length} baris data siap diterapkan ke periode aktif`;
+      if (tbody) {
+        let html = ``;
+        for (let i = 0; i < results.length; i++) {
+          const r = results[i];
+          html += `
+            <tr>
+              <td style="font-weight: 700;">${escapeHtml(r.name)}</td>
+              <td class="num">${padMeter(r.meterAwal)}</td>
+              <td class="num">${padMeter(r.meterAkhir)}</td>
+              <td><span class="chip" data-status="${r.statusAir === `Lunas` ? `ok` : `alert`}">${r.statusAir}</span></td>
+            </tr>`;
+        }
+        tbody.innerHTML = html;
+      }
+      if (box) box.classList.remove(`hidden`);
+    }
+
+    function applyParsedImportRows() {
+      if (!isAdminAuthenticated || parsedImportRows.length === 0) return;
+      const period = getActivePeriod();
+      let updated = 0;
+      let added = 0;
+
+      for (let i = 0; i < parsedImportRows.length; i++) {
+        const row = parsedImportRows[i];
+        const targetLower = row.name.toLowerCase();
+        let cust = appState.customers.find(c => c.name.toLowerCase() === targetLower);
+        if (!cust) {
+          const nextNo = appState.customers.length + 1;
+          cust = {
+            id: `c` + Date.now() + `_` + i,
+            no: nextNo,
+            name: row.name,
+            initialMeter: row.meterAwal,
+            membership: `Bukan Anggota`
+          };
+          appState.customers.push(cust);
+          added++;
+        } else {
+          updated++;
+        }
+
+        const existingRec = period.records[cust.id] || {
+          membership: cust.membership,
+          statusWajib: cust.membership === `Anggota` ? `Belum Bayar` : `N/A`,
+          tanggalBayar: ``,
+          jumlahDibayar: 0,
+          catatan: ``,
+          noKuitansi: ``
+        };
+        existingRec.meterAwal = row.meterAwal;
+        existingRec.meterAkhir = Math.max(row.meterAwal, row.meterAkhir);
+        existingRec.statusAir = row.statusAir;
+        if (row.statusAir === `Lunas`) {
+          const b = computeBill(existingRec);
+          existingRec.jumlahDibayar = b.total;
+          if (!existingRec.tanggalBayar) existingRec.tanggalBayar = period.recordDate;
+        }
+        period.records[cust.id] = existingRec;
+      }
+
+      persistState(`Impor ${parsedImportRows.length} baris`);
+      renderAdminView();
+      showToast(`Impor selesai: ${updated} pelanggan diperbarui dan ${added} pelanggan baru ditambahkan.`, `ok`);
+    }
+
+    function handleUpdateAdminToken(e) {
+      if (e) e.preventDefault();
+      if (!isAdminAuthenticated) return;
+      const input = document.getElementById(`update-token-new`);
+      if (!input) return;
+      const nextToken = input.value.trim();
+      if (nextToken.length < 4) {
+        showToast(`Token keamanan minimal 4 karakter.`, `error`);
+        return;
+      }
+      appState.adminToken = nextToken;
+      input.value = ``;
+      persistState(`Token keamanan diubah`);
+      showToast(`Token keamanan Admin berhasil diperbarui.`, `ok`);
+    }
+
+    function handleResetToInitialData(btn) {
+      if (!isAdminAuthenticated) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.classList.remove(`btn-danger`);
+        btn.classList.add(`btn-danger-armed`);
+        btn.textContent = `Klik lagi untuk Reset Data Awal`;
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.classList.remove(`btn-danger-armed`);
+      btn.classList.add(`btn-danger`);
+      btn.innerHTML = `<i data-lucide="rotate-ccw" aria-hidden="true"></i><span>Reset Data Awal PDF</span>`;
+      appState = createInitialState();
+      persistState(`Reset ke data awal`);
+      renderAdminView();
+      refreshIcons();
+      showToast(`Seluruh data telah dikembalikan ke data awal PDF Nopember 2026 + Nang Purwata.`, `info`);
+    }
+
+    function downloadFileCompat(content, contentType, filename) {
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: content,
+          contentType: contentType,
+          encoding: `UTF-8`,
+          filename: filename
+        });
+        return;
+      }
+      const blob = new Blob([content], { type: `${contentType};charset=utf-8` });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement(`a`);
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportBackupJSON() {
+      if (!isAdminAuthenticated) return;
+      const jsonStr = JSON.stringify(appState, null, 2);
+      const filename = `pam-tirta-anyar-backup-${appState.selectedPeriodKey}.json`;
+      downloadFileCompat(jsonStr, `text/plain`, filename);
+      showToast(`Cadangan JSON (${filename}) berhasil diekspor.`, `ok`);
+    }
+
+    function exportExcelCSV() {
+      if (!isAdminAuthenticated) return;
+      const period = getActivePeriod();
+      const lines = [
+        `No,Nama Pelanggan,Status Keanggotaan,Meter Awal (m3),Meter Akhir (m3),Pemakaian (m3),Biaya Air (Rp),Biaya Beban (Rp),Wajib Anggota (Rp),Total Tagihan (Rp),Status Pembayaran Air,Status Iuran Wajib,Tanggal Bayar,Jumlah Dibayar (Rp),Catatan`
+      ];
+
+      for (let i = 0; i < appState.customers.length; i++) {
+        const c = appState.customers[i];
+        const rec = period.records[c.id];
+        const b = computeBill(rec);
+        const safeName = `"${String(c.name).replace(/"/g, `""`)}"`;
+        const safeNote = `"${String(rec.catatan || ``).replace(/"/g, `""`)}"`;
+        lines.push([
+          c.no,
+          safeName,
+          rec.membership,
+          b.meterAwal,
+          b.meterAkhir,
+          b.pakai,
+          b.biayaAir,
+          b.biayaBeban,
+          b.isAnggota ? b.biayaWajib : `N/A`,
+          b.total,
+          b.statusAir,
+          b.statusWajib,
+          rec.tanggalBayar || ``,
+          rec.jumlahDibayar || 0,
+          safeNote
+        ].join(`,`));
+      }
+
+      const bom = `\uFEFF`;
+      const filename = `rekap-pam-tirta-anyar-${period.key}.csv`;
+      downloadFileCompat(bom + lines.join(`\n`), `text/csv`, filename);
+      showToast(`File Excel CSV (${filename}) berhasil diunduh.`, `ok`);
+    }
+
+    /* =========================================================
+       KUITANSI PEMBAYARAN DIGITAL
+       ========================================================= */
+    function openPublicReceipt() {
+      openReceiptModal(appState.selectedCustomerId);
+    }
+
+    function openAdminReceipt(custId) {
+      openReceiptModal(custId);
+    }
+
+    function openReceiptModal(custId) {
+      const period = getActivePeriod();
+      const cust = appState.customers.find(c => c.id === custId);
+      if (!cust) return;
+      const rec = period.records[cust.id];
+      if (!rec) return;
+      currentReceiptCustomerId = cust.id;
+      const bill = computeBill(rec);
+
+      const noKwt = rec.noKuitansi || `KWT-TA/${period.year}${String(period.month).padStart(2, `0`)}/${String(cust.no).padStart(3, `0`)}`;
+      document.getElementById(`rcp-number`).textContent = noKwt;
+      document.getElementById(`rcp-date`).textContent = `Tanggal Catat: ${formatIndoDate(period.recordDate)}`;
+      document.getElementById(`rcp-cust-name`).textContent = `${cust.no}. ${cust.name}`;
+      document.getElementById(`rcp-cust-member`).textContent = `Status Keanggotaan: ${rec.membership}`;
+      document.getElementById(`rcp-period-range`).textContent = formatPeriodRangeText(period);
+      document.getElementById(`rcp-period-month`).textContent = `Bulan Pembukuan: ${MONTH_NAMES[period.month - 1]} ${period.year}`;
+
+      document.getElementById(`rcp-meter-detail`).textContent =
+        `Awal: ${padMeter(bill.meterAwal)} \u2022 Akhir: ${padMeter(bill.meterAkhir)} \u2022 Pakai: ${bill.pakai} m\u00B3 \u00D7 ${formatRp(appState.tarifPerM3)}`;
+      document.getElementById(`rcp-biaya-air`).textContent = formatRp(bill.biayaAir);
+      document.getElementById(`rcp-biaya-beban`).textContent = formatRp(bill.biayaBeban);
+      document.getElementById(`rcp-wajib-detail`).textContent = bill.isAnggota
+        ? `Iuran wajib bulanan status Anggota`
+        : `Tidak berlaku (Bukan Anggota)`;
+      document.getElementById(`rcp-biaya-wajib`).textContent = bill.isAnggota ? formatRp(bill.biayaWajib) : `N/A`;
+      document.getElementById(`rcp-total`).textContent = formatRp(bill.total);
+
+      const paidAmt = Number(rec.jumlahDibayar) || (bill.fullyPaid ? bill.total : 0);
+      document.getElementById(`rcp-paid-amount`).textContent = formatRp(paidAmt);
+      document.getElementById(`rcp-paid-date`).textContent = rec.tanggalBayar
+        ? `Tgl Bayar: ${formatIndoDate(rec.tanggalBayar)}`
+        : (paidAmt > 0 ? `Tercatat` : `Belum dibayar`);
+
+      const stAir = document.getElementById(`rcp-status-air`);
+      stAir.textContent = bill.statusAir;
+      stAir.setAttribute(`data-status`, bill.statusAir === `Lunas` ? `ok` : `alert`);
+
+      const stWajib = document.getElementById(`rcp-status-wajib`);
+      stWajib.textContent = bill.statusWajib;
+      stWajib.setAttribute(`data-status`, !bill.isAnggota ? `neutral` : (bill.statusWajib === `Lunas` ? `ok` : `alert`));
+
+      document.getElementById(`rcp-note`).textContent = `Catatan: ${rec.catatan ? rec.catatan : `\u2014`}`;
+
+      const modal = document.getElementById(`receipt-modal`);
+      if (modal) modal.classList.add(`open`);
+    }
+
+    function closeReceiptModal() {
+      const modal = document.getElementById(`receipt-modal`);
+      if (modal) modal.classList.remove(`open`);
+    }
+
+    function printDigitalReceipt() {
+      window.print();
+    }
+
+    function downloadReceiptText() {
+      if (!currentReceiptCustomerId) return;
+      const period = getActivePeriod();
+      const cust = appState.customers.find(c => c.id === currentReceiptCustomerId);
+      if (!cust) return;
+      const rec = period.records[cust.id];
+      const bill = computeBill(rec);
+      const noKwt = rec.noKuitansi || `KWT-TA/${period.year}${String(period.month).padStart(2, `0`)}/${String(cust.no).padStart(3, `0`)}`;
+
+      const lines = [
+        `KELOMPOK PENGELOLA AIR MINUM TIRTA ANYAR`,
+        `Alamat: Banjar Tanggahan Peken, Desa Sulahan, Kec. Susut, Bangli`,
+        `================================================================`,
+        `KUITANSI PEMBAYARAN AIR MINUM DIGITAL`,
+        `Nomor Kuitansi   : ${noKwt}`,
+        `Pelanggan        : ${cust.no}. ${cust.name} (${rec.membership})`,
+        `Periode Pemakaian: ${formatPeriodRangeText(period)}`,
+        `Tanggal Catat    : ${formatIndoDate(period.recordDate)}`,
+        `----------------------------------------------------------------`,
+        `Meter Awal       : ${padMeter(bill.meterAwal)} m3`,
+        `Meter Akhir      : ${padMeter(bill.meterAkhir)} m3`,
+        `Pemakaian        : ${bill.pakai} m3`,
+        `Biaya Pemakaian  : ${formatRp(bill.biayaAir)}`,
+        `Biaya Beban      : ${formatRp(bill.biayaBeban)}`,
+        `Wajib Anggota    : ${bill.isAnggota ? formatRp(bill.biayaWajib) : `N/A`}`,
+        `TOTAL TAGIHAN    : ${formatRp(bill.total)}`,
+        `Status Air       : ${bill.statusAir}`,
+        `Status Anggota   : ${bill.statusWajib}`,
+        `Jumlah Dibayar   : ${formatRp(rec.jumlahDibayar || (bill.fullyPaid ? bill.total : 0))}`,
+        `Tanggal Bayar    : ${rec.tanggalBayar ? formatIndoDate(rec.tanggalBayar) : `-`}`,
+        `Catatan          : ${rec.catatan || `-`}`,
+        `----------------------------------------------------------------`,
+        `Ketua: I Nengah Widana   |   Bendahara: I Nyoman Widya`
+      ];
+      downloadFileCompat(lines.join(`\n`), `text/plain`, `kuitansi-${cust.id}-${period.key}.txt`);
+    }
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+    }
+
+    /* =========================================================
+       INISIALISASI APLIKASI
+       ========================================================= */
+    async function initApp() {
+      if (!appState) appState = createInitialState();
+      populateMonthYearSelects();
+      renderPublicView();
+      renderAdminGate();
+      refreshIcons();
+
+      try {
+        await initializeFirebaseCloud();
+        await loadInitialState();
+        const statusEl = document.getElementById(`admin-save-status`);
+        if (statusEl) statusEl.textContent = `Terhubung ke Firebase • Data cloud aktif`;
+      } catch (err) {
+        console.error(`Inisialisasi Firebase gagal:`, err);
+        const statusEl = document.getElementById(`admin-save-status`);
+        if (statusEl) statusEl.textContent = `Firebase belum terhubung: ${err.message || err}`;
+        showToast(`Firebase belum siap. Periksa Authentication, Firestore Rules, dan koneksi internet. Data cloud tidak dimuat.`, `error`);
+        // Keep initial data visible, but do not overwrite the cloud when connection failed.
+      }
+      renderPublicView();
+      renderAdminGate();
+      refreshIcons();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    appState = createInitialState();
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>
