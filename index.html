@@ -819,6 +819,15 @@
         max-width: 100%;
       }
     }
+    @media print {
+      @page { size: F4 portrait; margin: 12mm; }
+      body * { visibility: hidden !important; }
+      #cash-report-print, #cash-report-print * { visibility: visible !important; }
+      #cash-report-print { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none; border: 0; padding: 0; }
+      #cash-report-print table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+      #cash-report-print th, #cash-report-print td { border: 1px solid #333; padding: 5px; color: #000; }
+      #cash-report-print th { background: #e8eef0 !important; }
+    }
   </style>
 </head>
 <body>
@@ -1185,6 +1194,10 @@
                 <i data-lucide="users" aria-hidden="true"></i>
                 <span>Kelola Pelanggan (+ / Hapus)</span>
               </button>
+              <button type="button" id="subtab-finance" class="subtab-btn" role="tab" aria-selected="false" onclick="switchAdminTab('finance')">
+                <i data-lucide="wallet" aria-hidden="true"></i>
+                <span>Laporan Keuangan</span>
+              </button>
               <button type="button" id="subtab-import" class="subtab-btn" role="tab" aria-selected="false" onclick="switchAdminTab('import')">
                 <i data-lucide="file-up" aria-hidden="true"></i>
                 <span>Impor Data PDF / File &amp; Keamanan</span>
@@ -1503,6 +1516,64 @@
               </div>
             </div>
 
+            <!-- SUB-TAB: LAPORAN KEUANGAN / BUKU KAS -->
+            <div id="admin-tab-finance" class="stack hidden">
+              <div class="panel-soft stack-md">
+                <div class="flex-between">
+                  <div>
+                    <span class="kicker">Administrasi Keuangan</span>
+                    <h3 class="card-title">Buku Kas PAM Tirta Anyar</h3>
+                    <p class="kpi-caption">Catat seluruh penerimaan dan pengeluaran dana. Saldo awal bulan mengikuti saldo akhir bulan sebelumnya.</p>
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="printCashReport()">Cetak Laporan F4</button>
+                </div>
+                <div class="grid-3">
+                  <div class="field"><label for="cash-report-month">Bulan Laporan</label><select id="cash-report-month" class="select" onchange="renderCashReport()"></select></div>
+                  <div class="field"><label for="cash-report-year">Tahun Laporan</label><select id="cash-report-year" class="select" onchange="renderCashReport()"></select></div>
+                  <div class="field"><label for="cash-opening-balance">Saldo Awal Pertama (Rp)</label><input id="cash-opening-balance" class="input" type="number" min="0" step="1000" value="0" onchange="saveCashOpeningBalance()"></div>
+                </div>
+                <div class="grid-3">
+                  <div class="kpi-card"><div class="kicker">Saldo Awal</div><div id="cash-kpi-opening" class="kpi-value">Rp 0</div></div>
+                  <div class="kpi-card"><div class="kicker">Penerimaan</div><div id="cash-kpi-income" class="kpi-value">Rp 0</div></div>
+                  <div class="kpi-card"><div class="kicker">Pengeluaran</div><div id="cash-kpi-expense" class="kpi-value">Rp 0</div></div>
+                </div>
+                <div class="status-card" data-status="ok"><span class="kicker">Saldo Akhir</span><div id="cash-kpi-ending" class="kpi-value">Rp 0</div></div>
+              </div>
+
+              <div class="panel stack-md">
+                <h3 class="card-title">Input Transaksi Kas</h3>
+                <form onsubmit="addCashTransaction(event)" class="grid-3">
+                  <div class="field"><label for="cash-date">Tanggal</label><input id="cash-date" class="input" type="date" required></div>
+                  <div class="field"><label for="cash-type">Jenis Transaksi</label><select id="cash-type" class="select"><option value="Penerimaan">Penerimaan</option><option value="Pengeluaran">Pengeluaran</option></select></div>
+                  <div class="field"><label for="cash-amount">Jumlah (Rp)</label><input id="cash-amount" class="input" type="number" min="1" step="1" required></div>
+                  <div class="field"><label for="cash-code-activity">Kode Kegiatan</label><input id="cash-code-activity" class="input" placeholder="Contoh: 01"></div>
+                  <div class="field"><label for="cash-code-account">Kode Rekening</label><input id="cash-code-account" class="input" placeholder="Contoh: 01"></div>
+                  <div class="field"><label for="cash-proof">No. Bukti</label><input id="cash-proof" class="input" placeholder="Contoh: KWT-001"></div>
+                  <div class="field" style="grid-column:1/-1"><label for="cash-description">Uraian</label><input id="cash-description" class="input" placeholder="Keterangan transaksi" required></div>
+                  <div><button type="submit" class="btn btn-primary">Simpan Transaksi</button></div>
+                </form>
+              </div>
+
+              <div class="panel stack-md" id="cash-report-print">
+                <div class="text-center">
+                  <h3 class="card-title">LAPORAN BUKU KAS</h3>
+                  <strong>KELOMPOK PENGELOLA AIR MINUM TIRTA ANYAR</strong>
+                  <div id="cash-report-period-label" class="kpi-caption"></div>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead><tr><th>Tanggal</th><th>Kode Kegiatan</th><th>Kode Rekening</th><th>No Bukti</th><th>Uraian</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo</th></tr></thead>
+                    <tbody id="cash-report-tbody"></tbody>
+                    <tfoot id="cash-report-tfoot"></tfoot>
+                  </table>
+                </div>
+                <div id="cash-report-signatures" class="grid-2" style="margin-top:2rem;text-align:center">
+                  <div>Mengetahui,<br>Ketua Kelompok Pengelola<br><br><br><strong>I Nengah Widana</strong></div>
+                  <div>Bangli, <span id="cash-report-sign-date"></span><br>Bendahara<br><br><br><strong>I Nyoman Widya</strong></div>
+                </div>
+              </div>
+            </div>
+
             <!-- SUB-TAB 3: IMPOR DATA PDF / FILE & KEAMANAN -->
             <div id="admin-tab-import" class="stack hidden">
               <div class="grid-2">
@@ -1770,6 +1841,8 @@
         iuranWajibAnggota: 100000,
         selectedPeriodKey: `2026-11`,
         selectedCustomerId: `c1`,
+        cashTransactions: [],
+        cashOpeningBalance: 0,
         customers: INITIAL_CUSTOMERS.map(c => ({
           id: c.id,
           no: c.no,
@@ -1815,6 +1888,7 @@
 
       for (let i = 0; i < stateRef.customers.length; i++) {
         const cust = stateRef.customers[i];
+        if (cust.joinedPeriodKey && key < cust.joinedPeriodKey) continue;
         let meterAwal = cust.initialMeter;
         let membership = cust.membership;
         if (prevPeriod && prevPeriod.records && prevPeriod.records[cust.id]) {
@@ -1859,6 +1933,10 @@
         const prevPeriod = prevKey ? appState.periods[prevKey] : null;
         for (let i = 0; i < appState.customers.length; i++) {
           const cust = appState.customers[i];
+          if (cust.joinedPeriodKey && key < cust.joinedPeriodKey) {
+            delete p.records[cust.id];
+            continue;
+          }
           if (!p.records[cust.id]) {
             let meterAwal = cust.initialMeter;
             let membership = cust.membership;
@@ -1954,12 +2032,13 @@
       let totalTerbayar = 0;
       let lunasAirCount = 0;
       let belumAirCount = 0;
-      let totalPelanggan = appState.customers.length;
+      let totalPelanggan = 0;
 
       for (let i = 0; i < appState.customers.length; i++) {
         const cust = appState.customers[i];
         const rec = period.records[cust.id];
         if (!rec) continue;
+        totalPelanggan++;
         const bill = computeBill(rec);
         totalPakai += bill.pakai;
         totalTagihan += bill.total;
@@ -2080,6 +2159,8 @@
           if (!appState.tarifPerM3) appState.tarifPerM3 = 5000;
           if (!appState.biayaBeban) appState.biayaBeban = 10000;
           if (!appState.iuranWajibAnggota) appState.iuranWajibAnggota = 100000;
+          if (!Array.isArray(appState.cashTransactions)) appState.cashTransactions = [];
+          if (appState.cashOpeningBalance == null) appState.cashOpeningBalance = 0;
           if (!appState.selectedPeriodKey) appState.selectedPeriodKey = `2026-11`;
           ensurePeriod(appState.selectedPeriodKey);
           return;
@@ -2225,7 +2306,7 @@
     function switchAdminTab(tabName) {
       if (!isAdminAuthenticated) return;
       currentAdminTab = tabName;
-      const tabs = [`ledger`, `customers`, `import`];
+      const tabs = [`ledger`, `customers`, `finance`, `import`];
       for (let i = 0; i < tabs.length; i++) {
         const t = tabs[i];
         const btn = document.getElementById(`subtab-${t}`);
@@ -2239,6 +2320,7 @@
       }
       if (tabName === `customers`) renderCustomersManager();
       if (tabName === `ledger`) renderAdminView();
+      if (tabName === `finance`) renderCashReport();
       refreshIcons();
     }
 
@@ -2339,8 +2421,9 @@
     function populatePublicCustomerSelect() {
       const sel = document.getElementById(`public-customer-select`);
       if (!sel) return;
+      const period = getActivePeriod();
       const filtered = appState.customers.filter(c =>
-        !publicSearchQuery || c.name.toLowerCase().includes(publicSearchQuery)
+        !!period.records[c.id] && (!publicSearchQuery || c.name.toLowerCase().includes(publicSearchQuery))
       );
       if (filtered.length === 0) {
         sel.innerHTML = `<option value="">Pelanggan tidak ditemukan…</option>`;
@@ -2383,9 +2466,9 @@
     function renderPublicCustomerCard() {
       const period = getActivePeriod();
       let cust = appState.customers.find(c => c.id === appState.selectedCustomerId);
-      if (!cust && appState.customers.length > 0) {
-        cust = appState.customers[0];
-        appState.selectedCustomerId = cust.id;
+      if (!cust || !period.records[cust.id]) {
+        cust = appState.customers.find(c => !!period.records[c.id]) || null;
+        appState.selectedCustomerId = cust ? cust.id : ``;
       }
       const card = document.getElementById(`public-bill-card`);
       if (!cust) {
@@ -2393,7 +2476,15 @@
         return;
       }
 
-      const rec = period.records[cust.id] || {
+      const rec = period.records[cust.id];
+      if (!rec) {
+        if (card) card.setAttribute(`data-status`, `info`);
+        const titleEl = document.getElementById(`public-customer-name`);
+        if (titleEl) titleEl.textContent = cust.name;
+        return;
+      }
+      /* Legacy fallback retained only for older saved records */
+      const safeRec = rec || {
         meterAwal: cust.initialMeter,
         meterAkhir: cust.initialMeter,
         membership: cust.membership,
@@ -2403,7 +2494,7 @@
         jumlahDibayar: 0,
         catatan: ``
       };
-      const bill = computeBill(rec);
+      const bill = computeBill(safeRec);
 
       if (card) {
         if (bill.fullyPaid) card.setAttribute(`data-status`, `ok`);
@@ -2511,7 +2602,7 @@
       if (!tbody || !tfoot) return;
 
       const list = appState.customers.filter(c =>
-        !publicSearchQuery || c.name.toLowerCase().includes(publicSearchQuery)
+        !!period.records[c.id] && (!publicSearchQuery || c.name.toLowerCase().includes(publicSearchQuery))
       );
 
       if (list.length === 0) {
@@ -2627,6 +2718,7 @@
 
       renderAdminTable();
       if (currentAdminTab === `customers`) renderCustomersManager();
+      if (currentAdminTab === `finance`) renderCashReport();
     }
 
     function saveAdminPeriodMetadata() {
@@ -2977,11 +3069,12 @@
         no: nextNo,
         name: name,
         initialMeter: initialMeter,
-        membership: membership
+        membership: membership,
+        joinedPeriodKey: appState.selectedPeriodKey
       };
       appState.customers.push(newCust);
 
-      const periodKeys = Object.keys(appState.periods);
+      const periodKeys = Object.keys(appState.periods).filter(k => k >= appState.selectedPeriodKey).sort();
       for (let i = 0; i < periodKeys.length; i++) {
         appState.periods[periodKeys[i]].records[newId] = {
           meterAwal: initialMeter,
@@ -3490,12 +3583,149 @@
       }
     }
 
+
+
+    /* =========================================================
+       LAPORAN BUKU KAS: PENERIMAAN & PENGELUARAN
+       ========================================================= */
+    function cashMonthKey(year, month) {
+      return `${year}-${String(month).padStart(2, `0`)}`;
+    }
+
+    function getCashReportPeriod() {
+      const month = Number(document.getElementById(`cash-report-month`)?.value || parsePeriodKey(appState.selectedPeriodKey).month);
+      const year = Number(document.getElementById(`cash-report-year`)?.value || parsePeriodKey(appState.selectedPeriodKey).year);
+      return { month, year, key: cashMonthKey(year, month) };
+    }
+
+    function getCashReportData() {
+      const selected = getCashReportPeriod();
+      const txs = Array.isArray(appState.cashTransactions) ? appState.cashTransactions.slice() : [];
+      txs.sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id)));
+      let opening = Number(appState.cashOpeningBalance) || 0;
+      for (const tx of txs) {
+        if (String(tx.date || ``).slice(0, 7) < selected.key) {
+          opening += tx.type === `Penerimaan` ? Number(tx.amount || 0) : -Number(tx.amount || 0);
+        }
+      }
+      const monthTxs = txs.filter(tx => String(tx.date || ``).slice(0, 7) === selected.key);
+      let income = 0, expense = 0, balance = opening;
+      for (const tx of monthTxs) {
+        const amount = Number(tx.amount) || 0;
+        if (tx.type === `Penerimaan`) { income += amount; balance += amount; }
+        else { expense += amount; balance -= amount; }
+        tx.runningBalance = balance;
+      }
+      return { selected, opening, income, expense, ending: balance, transactions: monthTxs };
+    }
+
+    function renderCashReport() {
+      if (!appState) return;
+      const mSel = document.getElementById(`cash-report-month`);
+      const ySel = document.getElementById(`cash-report-year`);
+      if (!mSel || !ySel) return;
+      const firstRender = mSel.dataset.initialized !== `yes`;
+      if (!mSel.options.length) {
+        mSel.innerHTML = MONTH_NAMES.map((m, i) => `<option value="${i + 1}">${m}</option>`).join(``);
+      }
+      if (!ySel.options.length) {
+        ySel.innerHTML = YEAR_OPTIONS.map(y => `<option value="${y}">${y}</option>`).join(``);
+      }
+      const fallback = parsePeriodKey(appState.selectedPeriodKey || `2026-11`);
+      if (firstRender) {
+        mSel.value = String(fallback.month);
+        ySel.value = String(fallback.year);
+        mSel.dataset.initialized = `yes`;
+      }
+      const data = getCashReportData();
+      const openingInput = document.getElementById(`cash-opening-balance`);
+      if (openingInput) openingInput.value = String(Number(appState.cashOpeningBalance) || 0);
+      document.getElementById(`cash-kpi-opening`).textContent = formatRp(data.opening);
+      document.getElementById(`cash-kpi-income`).textContent = formatRp(data.income);
+      document.getElementById(`cash-kpi-expense`).textContent = formatRp(data.expense);
+      document.getElementById(`cash-kpi-ending`).textContent = formatRp(data.ending);
+      document.getElementById(`cash-report-period-label`).textContent = `Periode ${MONTH_NAMES[data.selected.month - 1]} ${data.selected.year}`;
+      document.getElementById(`cash-report-sign-date`).textContent = formatIndoDate(new Date().toISOString().slice(0, 10));
+      const tbody = document.getElementById(`cash-report-tbody`);
+      let html = `<tr><td colspan="7"><strong>Saldo awal</strong></td><td class="num"><strong>${formatRp(data.opening)}</strong></td></tr>`;
+      let balance = data.opening;
+      data.transactions.forEach(tx => {
+        const amount = Number(tx.amount) || 0;
+        balance += tx.type === `Penerimaan` ? amount : -amount;
+        html += `<tr>
+          <td>${formatIndoDate(tx.date)}</td>
+          <td>${escapeHtml(tx.activityCode || `-`)}</td>
+          <td>${escapeHtml(tx.accountCode || `-`)}</td>
+          <td>${escapeHtml(tx.proofNo || `-`)}</td>
+          <td>${escapeHtml(tx.description || ``)}</td>
+          <td class="num">${tx.type === `Penerimaan` ? formatRp(amount) : `-`}</td>
+          <td class="num">${tx.type === `Pengeluaran` ? formatRp(amount) : `-`}</td>
+          <td class="num">${formatRp(balance)}</td>
+        </tr>`;
+      });
+      if (!data.transactions.length) html += `<tr><td colspan="8" style="text-align:center">Belum ada transaksi pada periode ini.</td></tr>`;
+      tbody.innerHTML = html;
+      document.getElementById(`cash-report-tfoot`).innerHTML = `<tr>
+        <th colspan="5">Jumlah</th><th class="num">${formatRp(data.income)}</th>
+        <th class="num">${formatRp(data.expense)}</th><th class="num">${formatRp(data.ending)}</th>
+      </tr>`;
+    }
+
+    async function saveCashOpeningBalance() {
+      if (!isAdminAuthenticated) return;
+      const value = Math.max(0, Number(document.getElementById(`cash-opening-balance`).value) || 0);
+      appState.cashOpeningBalance = value;
+      await persistState(`Saldo awal kas diperbarui`);
+      renderCashReport();
+    }
+
+    async function addCashTransaction(e) {
+      if (e) e.preventDefault();
+      if (!isAdminAuthenticated) return;
+      const date = document.getElementById(`cash-date`).value;
+      const type = document.getElementById(`cash-type`).value;
+      const amount = Number(document.getElementById(`cash-amount`).value);
+      const description = document.getElementById(`cash-description`).value.trim();
+      if (!date || !description || !Number.isFinite(amount) || amount <= 0) {
+        showToast(`Tanggal, uraian, dan jumlah transaksi wajib diisi dengan benar.`, `error`);
+        return;
+      }
+      if (!Array.isArray(appState.cashTransactions)) appState.cashTransactions = [];
+      appState.cashTransactions.push({
+        id: `cash-${Date.now()}`,
+        date,
+        type,
+        amount,
+        activityCode: document.getElementById(`cash-code-activity`).value.trim(),
+        accountCode: document.getElementById(`cash-code-account`).value.trim(),
+        proofNo: document.getElementById(`cash-proof`).value.trim(),
+        description
+      });
+      const saved = await persistState(`${type} kas dicatat`);
+      if (saved) {
+        document.getElementById(`cash-amount`).value = ``;
+        document.getElementById(`cash-description`).value = ``;
+        document.getElementById(`cash-proof`).value = ``;
+        renderCashReport();
+        showToast(`Transaksi ${type.toLowerCase()} berhasil disimpan.`, `ok`);
+      }
+    }
+
+    function printCashReport() {
+      if (!isAdminAuthenticated) return;
+      switchAdminTab(`finance`);
+      renderCashReport();
+      window.print();
+    }
+
     /* =========================================================
        INISIALISASI APLIKASI
        ========================================================= */
     async function initApp() {
       if (!appState) appState = createInitialState();
       populateMonthYearSelects();
+      const cashDateInput = document.getElementById(`cash-date`);
+      if (cashDateInput && !cashDateInput.value) cashDateInput.value = new Date().toISOString().slice(0, 10);
       renderPublicView();
       renderAdminGate();
       refreshIcons();
